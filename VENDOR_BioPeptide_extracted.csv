@@ -1,0 +1,133 @@
+vendor,code,product,variant,unit_price,moq,payment_methods,shipping_cost,notes
+BioPeptide,RT5,Retatrutide,5mg,$45,unclear,unclear,unclear,Price per box
+BioPeptide,RT10,Retatrutide,10mg,$62,unclear,unclear,unclear,Price per box
+BioPeptide,RT15,Retatrutide,15mg,$79,unclear,unclear,unclear,Price per box
+BioPeptide,RT20,Retatrutide,20mg,$123,unclear,unclear,unclear,Price per box
+BioPeptide,RT30,Retatrutide,30mg,$159,unclear,unclear,unclear,Price per box
+BioPeptide,RT40,Retatrutide,40mg,$202,unclear,unclear,unclear,Price per box
+BioPeptide,RT50,Retatrutide,50mg,$255,unclear,unclear,unclear,Price per box
+BioPeptide,RT60,Retatrutide,60mg,$297,unclear,unclear,unclear,Price per box
+BioPeptide,RT100,Retatrutide,100mg,$335,unclear,unclear,unclear,Price per box
+BioPeptide,TR5,Tirzepatide,5mg,$37,unclear,unclear,unclear,Price per box
+BioPeptide,TR10,Tirzepatide,10mg,$52,unclear,unclear,unclear,Price per box
+BioPeptide,TR15,Tirzepatide,15mg,$59,unclear,unclear,unclear,Price per box
+BioPeptide,TR20,Tirzepatide,20mg,$69,unclear,unclear,unclear,Price per box
+BioPeptide,TR30,Tirzepatide,30mg,$88,unclear,unclear,unclear,Price per box
+BioPeptide,TR40,Tirzepatide,40mg,$106,unclear,unclear,unclear,Price per box
+BioPeptide,TR50,Tirzepatide,50mg,$128,unclear,unclear,unclear,Price per box
+BioPeptide,TR60,Tirzepatide,60mg,$149,unclear,unclear,unclear,Price per box
+BioPeptide,TR70,Tirzepatide,70mg,$184,unclear,unclear,unclear,Price per box
+BioPeptide,TR80,Tirzepatide,80mg,$203,unclear,unclear,unclear,Price per box
+BioPeptide,TR90,Tirzepatide,90mg,$221,unclear,unclear,unclear,Price per box
+BioPeptide,TR100,Tirzepatide,100mg,$255,unclear,unclear,unclear,Price per box
+BioPeptide,TR110,Tirzepatide,110mg,$268,unclear,unclear,unclear,Price per box
+BioPeptide,TR120,Tirzepatide,120mg,$276,unclear,unclear,unclear,Price per box
+BioPeptide,322,SLU-PP-322,5mg,$98,unclear,unclear,unclear,Price per box
+BioPeptide,2S10,SS-31,10mg,$102,unclear,unclear,unclear,Price per box
+BioPeptide,2S50,SS-31,50mg,$297,unclear,unclear,unclear,Price per box
+BioPeptide,375,LL-37,5mg,$87,unclear,unclear,unclear,Price per box
+BioPeptide,5AD,AOD-9604,5mg,$89,unclear,unclear,unclear,Price per box
+BioPeptide,10AD,AOD-9604,10mg,$138,unclear,unclear,unclear,Price per box
+BioPeptide,5AM,5-Amino-1MQ,5mg,$60,unclear,unclear,unclear,Price per box
+BioPeptide,50AM,5-Amino-1MQ,50mg,$110,unclear,unclear,unclear,Price per box
+BioPeptide,AR50,AICAR,50mg,$69,unclear,unclear,unclear,Price per box
+BioPeptide,ACU50,AHK-Cu,50mg,$56,unclear,unclear,unclear,Price per box
+BioPeptide,ACU100,AHK-Cu,100mg,$89,unclear,unclear,unclear,Price per box
+BioPeptide,AP2,Adipotide,2mg,$87,unclear,unclear,unclear,Price per box
+BioPeptide,AP5,Adipotide,5mg,$148,unclear,unclear,unclear,Price per box
+BioPeptide,BBG70,BPC 157 + GHK-Cu + TB-500,70mg,$146,unclear,unclear,unclear,Blend stack BPC 10mg + GHK-Cu 50mg + TB-500 10mg; price per box
+BioPeptide,BBKG80,GHK-Cu 50mg + TB-500 10mg + BPC-157 10mg + KPV 10mg,80mg,$180,unclear,unclear,unclear,Blend stack; price per box
+BioPeptide,CBL60,Cerebrolysin,60mg,$45,unclear,unclear,unclear,6 vials per box
+BioPeptide,BC5,BPC-157,5mg,$45,unclear,unclear,unclear,Price per box
+BioPeptide,BC10,BPC-157,10mg,$54,unclear,unclear,unclear,Price per box
+BioPeptide,BT5,TB-500,5mg,$74,unclear,unclear,unclear,Thymosin B4 Acetate; price per box
+BioPeptide,BT10,TB-500,10mg,$144,unclear,unclear,unclear,Thymosin B4 Acetate; price per box
+BioPeptide,BB20,BPC-157 + TB-500,20mg,$151,unclear,unclear,unclear,Blend BPC 10mg + TB 10mg; price per box
+BioPeptide,BB10,BPC-157 + TB-500,10mg,$89,unclear,unclear,unclear,Blend BPC 5mg + TB 5mg; price per box
+BioPeptide,B12,B12,10ml,$57,unclear,unclear,unclear,Price per box
+BioPeptide,CGL5,Cagrilintide,5mg,$102,unclear,unclear,unclear,Price per box
+BioPeptide,CGL10,Cagrilintide,10mg,$191,unclear,unclear,unclear,Price per box
+BioPeptide,CU50,GHK-Cu,50mg,$34,unclear,unclear,unclear,Price per box
+BioPeptide,CU100,GHK-Cu,100mg,$39,unclear,unclear,unclear,Price per box
+BioPeptide,CS10,Cagrilintide + Semaglutide,10mg,$148,unclear,unclear,unclear,Blend Cagrilintide 5mg + Semaglutide 5mg; price per box
+BioPeptide,CND5,CJC-1295 (without DAC),5mg,$85,unclear,unclear,unclear,Price per box
+BioPeptide,CND10,CJC-1295 (without DAC),10mg,$125,unclear,unclear,unclear,Price per box
+BioPeptide,CD5,CJC-1295 (with DAC),5mg,$144,unclear,unclear,unclear,Price per box
+BioPeptide,CP10,CJC-1295 + Ipamorelin,10mg,$89,unclear,unclear,unclear,Blend CJC-1295 without DAC 5mg + IPA 5mg; price per box
+BioPeptide,DS5,DSIP,5mg,$54,unclear,unclear,unclear,Price per box
+BioPeptide,DS10,DSIP,10mg,$92,unclear,unclear,unclear,Price per box
+BioPeptide,ET10,Epithalon,10mg,$54,unclear,unclear,unclear,Price per box
+BioPeptide,ET50,Epithalon,50mg,$129,unclear,unclear,unclear,Price per box
+BioPeptide,FR2,H Parts,2mg,$78,unclear,unclear,unclear,Name as listed in PDF (likely HGH Fragment); price per box
+BioPeptide,FR5,H Parts,5mg,$110,unclear,unclear,unclear,Name as listed in PDF (likely HGH Fragment); price per box
+BioPeptide,FMP2,PEG-MGF,2mg,$88,unclear,unclear,unclear,Price per box
+BioPeptide,F410,FOXO4,10mg,$230,unclear,unclear,unclear,Price per box
+BioPeptide,G5K,HCG,5000iu,$85,unclear,unclear,unclear,Price per box
+BioPeptide,G10K,HCG,10000iu,$166,unclear,unclear,unclear,Price per box
+BioPeptide,G75,HMG,75iu,$69,unclear,unclear,unclear,Price per box
+BioPeptide,GTT,Glutathione,1500mg,$76,unclear,unclear,unclear,Price per box
+BioPeptide,G65,GHRP-6,5mg,$50,unclear,unclear,unclear,Price per box
+BioPeptide,G610,GHRP-6,10mg,$67,unclear,unclear,unclear,Price per box
+BioPeptide,G25,GHRP-2,5mg,$50,unclear,unclear,unclear,Price per box
+BioPeptide,G210,GHRP-2,10mg,$67,unclear,unclear,unclear,Price per box
+BioPeptide,G215,GHRP-2,15mg,$84,unclear,unclear,unclear,Price per box
+BioPeptide,GND2,Gonadorelin Acetate,2mg,$46,unclear,unclear,unclear,Price per box
+BioPeptide,H10,HGH,10iu,$56,unclear,unclear,unclear,Price per box
+BioPeptide,H15,HGH,15iu,$79,unclear,unclear,unclear,Price per box
+BioPeptide,H24,HGH,24iu,$120,unclear,unclear,unclear,Price per box
+BioPeptide,H36,HGH,36iu,$159,unclear,unclear,unclear,Price per box
+BioPeptide,HX5,Hexarelin,5mg,$83,unclear,unclear,unclear,Price per box
+BioPeptide,HX10,Hexarelin,10mg,$156,unclear,unclear,unclear,Price per box
+BioPeptide,IG01,IGF-1 LR3,0.1mg,$56,unclear,unclear,unclear,Price per box
+BioPeptide,IG1,IGF-1 LR3,1mg,$166,unclear,unclear,unclear,Price per box
+BioPeptide,IP5,Ipamorelin,5mg,$46,unclear,unclear,unclear,Price per box
+BioPeptide,IP10,Ipamorelin,10mg,$56,unclear,unclear,unclear,Price per box
+BioPeptide,IGD,IGF-DES,2mg,$64,unclear,unclear,unclear,Price per box
+BioPeptide,KPV10,KPV,10mg,$70,unclear,unclear,unclear,Lysine-Proline-Valine; price per box
+BioPeptide,KS5,Kisspeptin-10,5mg,$52,unclear,unclear,unclear,Price per box
+BioPeptide,KS10,Kisspeptin-10,10mg,$88,unclear,unclear,unclear,Price per box
+BioPeptide,LC600,L-Carnitine,10ml,$106,unclear,unclear,unclear,Price per box
+BioPeptide,LC216,Lipo-C with B12,10ml,$130,unclear,unclear,unclear,Price per box
+BioPeptide,MT10,Melatonin,10mg,$60,unclear,unclear,unclear,Price per box
+BioPeptide,MT1,Melanotan I,10mg,$52,unclear,unclear,unclear,Price per box
+BioPeptide,ML10,Melanotan II,10mg,$64,unclear,unclear,unclear,MT-2 (Melanotan 2 Acetate); price per box
+BioPeptide,MS10,MOTS-c,10mg,$70,unclear,unclear,unclear,Price per box
+BioPeptide,MS40,MOTS-c,40mg,$212,unclear,unclear,unclear,Price per box
+BioPeptide,NP810,Snap-8,2mg,$60,unclear,unclear,unclear,Price per box
+BioPeptide,NJ100,NAD+,100mg,$37,unclear,unclear,unclear,Price per box
+BioPeptide,NJ500,NAD+,500mg,$46,unclear,unclear,unclear,Price per box
+BioPeptide,NJ1000,NAD+,1000mg,$96,unclear,unclear,unclear,Price per box
+BioPeptide,OT2,Oxytocin,2mg,$41,unclear,unclear,unclear,Oxytocin Acetate 2mg; price per box
+BioPeptide,OT5,Oxytocin,5mg,$56,unclear,unclear,unclear,Oxytocin Acetate; price per box
+BioPeptide,OT10,Oxytocin,10mg,$89,unclear,unclear,unclear,Oxytocin Acetate; price per box
+BioPeptide,P41,PT-141,10mg,$65,unclear,unclear,unclear,Price per box
+BioPeptide,PI10,Pinealon,10mg,$75,unclear,unclear,unclear,Price per box
+BioPeptide,PI20,Pinealon,20mg,$101,unclear,unclear,unclear,Price per box
+BioPeptide,RA10,Ara-290,10mg,$76,unclear,unclear,unclear,Price per box
+BioPeptide,SM5,Semaglutide,5mg,$43,unclear,unclear,unclear,Price per box
+BioPeptide,SM10,Semaglutide,10mg,$57,unclear,unclear,unclear,Price per box
+BioPeptide,SM15,Semaglutide,15mg,$61,unclear,unclear,unclear,Price per box
+BioPeptide,SM20,Semaglutide,20mg,$70,unclear,unclear,unclear,Price per box
+BioPeptide,SM30,Semaglutide,30mg,$86,unclear,unclear,unclear,Price per box
+BioPeptide,SK5,Selank,5mg,$46,unclear,unclear,unclear,Price per box
+BioPeptide,SK10,Selank,10mg,$74,unclear,unclear,unclear,Price per box
+BioPeptide,SMO5,Sermorelin,5mg,$92,unclear,unclear,unclear,Sermorelin Acetate; price per box
+BioPeptide,SMO10,Sermorelin,10mg,$120,unclear,unclear,unclear,Sermorelin Acetate; price per box
+BioPeptide,SUR10,Survodutide,10mg,$320,unclear,unclear,unclear,Price per box
+BioPeptide,TSM5,Tesamorelin,5mg,$92,unclear,unclear,unclear,Price per box
+BioPeptide,TSM10,Tesamorelin,10mg,$161,unclear,unclear,unclear,Price per box
+BioPeptide,TSM20,Tesamorelin,20mg,$319,unclear,unclear,unclear,Price per box
+BioPeptide,TA5,Thymosin Alpha-1,5mg,$92,unclear,unclear,unclear,Price per box
+BioPeptide,TA10,Thymosin Alpha-1,10mg,$128,unclear,unclear,unclear,Price per box
+BioPeptide,TY10,Thymalin,10mg,$84,unclear,unclear,unclear,Price per box
+BioPeptide,VIP5,VIP,5mg,$92,unclear,unclear,unclear,Price per box
+BioPeptide,VIP10,VIP,10mg,$149,unclear,unclear,unclear,Price per box
+BioPeptide,XA5,Semax,5mg,$46,unclear,unclear,unclear,Price per box
+BioPeptide,XA10,Semax,10mg,$77,unclear,unclear,unclear,Price per box
+BioPeptide,,Lemon Bottle,10ml,$56,unclear,unclear,unclear,Price per box
+BioPeptide,AA3,Acetic Acid Water,3ml,$10,unclear,unclear,unclear,0.6% concentration; price per box
+BioPeptide,AA10,Acetic Acid Water,10ml,$12,unclear,unclear,unclear,0.6% concentration; price per box
+BioPeptide,BA3,Benzyl Alcohol,3ml,$10,unclear,unclear,unclear,0.9% concentration; price per box
+BioPeptide,BA10,Benzyl Alcohol,10ml,$12,unclear,unclear,unclear,0.9% concentration; price per box
+BioPeptide,WA3,BAC Water,3ml,$10,unclear,unclear,unclear,Price per box
+BioPeptide,WA10,BAC Water,10ml,$12,unclear,unclear,unclear,Price per box

@@ -1,0 +1,60 @@
+vendor,code,product,variant,unit_price,moq,payment_methods,shipping_cost,notes
+Peptide Lab,,Tirzepatide,10mg*10vials,$55,unclear,unclear,unclear,Price per box (abbrev TR10)
+Peptide Lab,,Tirzepatide,15mg*10vials,$75,unclear,unclear,unclear,Price per box (abbrev TR15)
+Peptide Lab,,Tirzepatide,20mg*10vials,$95,unclear,unclear,unclear,Price per box (abbrev TR20)
+Peptide Lab,,Tirzepatide,30mg*10vials,$115,unclear,unclear,unclear,Price per box (abbrev TR30)
+Peptide Lab,,Tirzepatide,50mg*10vials,$155,unclear,unclear,unclear,Price per box (abbrev TR50)
+Peptide Lab,,Tirzepatide,60mg*10vials,$180,unclear,unclear,unclear,Price per box (abbrev TR60)
+Peptide Lab,,Retatrutide,10mg*10vials,$105,unclear,unclear,unclear,Price per box (abbrev RT10)
+Peptide Lab,,Retatrutide,15mg*10vials,$125,unclear,unclear,unclear,Price per box (abbrev RT15)
+Peptide Lab,,Retatrutide,20mg*10vials,$145,unclear,unclear,unclear,Price per box (abbrev RT20)
+Peptide Lab,,Retatrutide,30mg*10vials,$165,unclear,unclear,unclear,Price per box (abbrev RT30)
+Peptide Lab,,Retatrutide,50mg*10vials,$250,unclear,unclear,unclear,Price per box (abbrev RT50)
+Peptide Lab,,Retatrutide,60mg*10vials,$275,unclear,unclear,unclear,Price per box (abbrev RT60)
+Peptide Lab,,Semaglutide,15mg*10vials,$45,unclear,unclear,unclear,Price per box (abbrev SM15)
+Peptide Lab,,Semaglutide,20mg*10vials,$55,unclear,unclear,unclear,Price per box (abbrev SM20)
+Peptide Lab,,Semaglutide,30mg*10vials,$75,unclear,unclear,unclear,Price per box (abbrev SM30)
+Peptide Lab,,Tesamorelin,5mg*10vials,$90,unclear,unclear,unclear,Price per box (abbrev TSM5)
+Peptide Lab,,Tesamorelin,10mg*10vials,$145,unclear,unclear,unclear,Price per box (abbrev TSM10)
+Peptide Lab,,MOTS-c,10mg*10vials,$66,unclear,unclear,unclear,Price per box (abbrev MS10)
+Peptide Lab,,MOTS-c,20mg*10vials,$106,unclear,unclear,unclear,Price per box (abbrev MS20)
+Peptide Lab,,MOTS-c,40mg*10vials,$165,unclear,unclear,unclear,Price per box (abbrev MS40)
+Peptide Lab,,TB 500 (B4 Acetate),5mg*10vials,$125,unclear,unclear,unclear,Price per box (abbrev TB5)
+Peptide Lab,,TB 500 (B4 Acetate),10mg*10vials,$185,unclear,unclear,unclear,Price per box (abbrev TB10)
+Peptide Lab,,BPC10mg+TB10mg+GHK-CU50 Blend,70mg*10vials,$250,unclear,unclear,unclear,Price per box (abbrev GLOW70); blend
+Peptide Lab,,BPC10mg+TB10mg+GHK-CU50+KPV10mg Blend,80mg*10vials,$290,unclear,unclear,unclear,Price per box (abbrev KLOW80); blend
+Peptide Lab,,NAD+,100mg*10vials,$46,unclear,unclear,unclear,Price per box (abbrev NJ100)
+Peptide Lab,,NAD+,500mg*10vials,$78,unclear,unclear,unclear,Price per box (abbrev NJ500)
+Peptide Lab,,NAD+,1000mg*10vials,$100,unclear,unclear,unclear,Price per box (abbrev NJ1000)
+Peptide Lab,5mg,CJC 1295 (no DAC) + IPA,10mg*10vials,$135,unclear,unclear,unclear,Price per box (abbrev CP10); blend combo
+Peptide Lab,,CJC 1295 (without DAC),5mg*10vials,$75,unclear,unclear,unclear,Price per box (abbrev CJC5)
+Peptide Lab,,CJC 1295 (without DAC),10mg*10vials,$136,unclear,unclear,unclear,Price per box (abbrev CJC10)
+Peptide Lab,,BPC 157,5mg*10vials,$48,unclear,unclear,unclear,Price per box (abbrev BC5)
+Peptide Lab,,BPC 157,10mg*10vials,$65,unclear,unclear,unclear,Price per box (abbrev BC10)
+Peptide Lab,,BPC 157,20mg*10vials,$90,unclear,unclear,unclear,Price per box (abbrev BC20)
+Peptide Lab,BB10,BPC+TB 5/5,10mg*10vials,$130,unclear,unclear,unclear,Price per box (abbrev BB10); blend
+Peptide Lab,BB20,BPC+TB 10/10,20mg*10vials,$218,unclear,unclear,unclear,Price per box (abbrev BB20); blend
+Peptide Lab,,KPV,5mg*10vials,$48,unclear,unclear,unclear,Price per box (abbrev KPV5)
+Peptide Lab,,KPV,10mg*10vials,$68,unclear,unclear,unclear,Price per box (abbrev KPV10)
+Peptide Lab,,GHK-Cu,50mg*10vials,$49,unclear,unclear,unclear,Price per box (abbrev GHK-Cu50)
+Peptide Lab,,GHK-Cu,100mg*10vials,$63,unclear,unclear,unclear,Price per box (abbrev GHK-Cu100)
+Peptide Lab,,Glutathione,400mg*10vials,$38,unclear,unclear,unclear,Price per box (abbrev GTT400)
+Peptide Lab,,Glutathione,600mg*10vials,$60,unclear,unclear,unclear,Price per box (abbrev GTT600)
+Peptide Lab,,AOD-9604,5mg*10vials,$100,unclear,unclear,unclear,Price per box (abbrev AOD5)
+Peptide Lab,,Lemon Bottle,10ml*10vials,$80,unclear,unclear,unclear,Price per box (abbrev LB10)
+Peptide Lab,,Lipo-C,10ml*10vials,$80,unclear,unclear,unclear,Price per box (abbrev LC120)
+Peptide Lab,,Lipo-C with B12,10ml*10vials,$80,unclear,unclear,unclear,Price per box (abbrev LC216)
+Peptide Lab,,LiPO-C Plus,10ml*10vials,$80,unclear,unclear,unclear,Price per box (abbrev LC396)
+Peptide Lab,FatBlaster,Lipo-C,10ml*10vials,$80,unclear,unclear,unclear,Price per box (abbrev LC526)
+Peptide Lab,,L-Carnitine,10ml*10vials,$80,unclear,unclear,unclear,Price per box (abbrev LC600)
+Peptide Lab,,SuperHuman Blend,10ml*10vials,$80,unclear,unclear,unclear,Price per box (abbrev SHB)
+Peptide Lab,,Healthy Hair Skin Nails Blend,10ml*10vials,$80,unclear,unclear,unclear,Price per box (abbrev HHB)
+Peptide Lab,,Relaxation PM,10ml*10vials,$80,unclear,unclear,unclear,Price per box (abbrev RP226)
+Peptide Lab,,WAC water,3ml*10vials,$8,unclear,unclear,unclear,Price per box (abbrev WA3); diluent
+Peptide Lab,,WAC water,5ml*10vials,$10,unclear,unclear,unclear,Price per box (abbrev WA5); diluent
+Peptide Lab,,WAC water,10ml*10vials,$10,unclear,unclear,unclear,Price per box (abbrev WA10); diluent
+Peptide Lab,,Benzyl Alcohol 0.9%,3ml*10vials,$8,unclear,unclear,unclear,Price per box (abbrev BA3); diluent/excipient
+Peptide Lab,,Benzyl Alcohol 0.9%,5ml*10vials,$10,unclear,unclear,unclear,Price per box (abbrev BA5); diluent/excipient
+Peptide Lab,,Benzyl Alcohol 0.9%,10ml*10vials,$10,unclear,unclear,unclear,Price per box (abbrev BA10); diluent/excipient
+Peptide Lab,,Acetic Acid Water 0.6%,3ml*10vials,$8,unclear,unclear,unclear,Price per box (abbrev AA3); diluent (typo: Asetic Acid)
+Peptide Lab,,Acetic Acid Water 0.6%,10ml*10vials,$10,unclear,unclear,unclear,Price per box (abbrev AA10); diluent (typo: Asetic Acid)

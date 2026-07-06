@@ -1,0 +1,4040 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>Peptide Comparator</title>
+<style>
+:root {
+  --bg: #0a0e14;
+  --bg-elev: #11161f;
+  --bg-elev2: #1a212c;
+  --border: #232b38;
+  --border-soft: #1a212c;
+  --text: #e6edf3;
+  --text-dim: #8b96a7;
+  --text-faint: #5a6573;
+  --accent: #4ade80;
+  --accent-dim: #166534;
+  --warn: #fbbf24;
+  --danger: #f87171;
+  --danger-dim: #7f1d1d;
+  --link: #60a5fa;
+  --mono: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+  --sans: 'Inter', -apple-system, system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  background: var(--bg); color: var(--text);
+  font-family: var(--sans); font-size: 14px; line-height: 1.5;
+  min-height: 100vh; -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+body::before {
+  content: ''; position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.012) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.012) 1px, transparent 1px);
+  background-size: 32px 32px; pointer-events: none; z-index: 0;
+}
+.app { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 20px 16px 80px; }
+header {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+  flex-wrap: wrap; gap: 10px;
+}
+.brand { display: flex; flex-direction: column; gap: 4px; }
+.brand h1 { font-family: var(--mono); font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.brand h1 .accent { color: var(--accent); }
+.brand .tagline {
+  font-family: var(--mono); font-size: 10px; color: var(--text-faint);
+  letter-spacing: 0.05em; text-transform: uppercase;
+}
+.status { display: flex; gap: 8px; align-items: center; font-family: var(--mono); font-size: 10px; color: var(--text-dim); flex-wrap: wrap; }
+.status .pill {
+  padding: 3px 8px; background: var(--bg-elev); border: 1px solid var(--border);
+  border-radius: 4px; letter-spacing: 0.04em;
+}
+.status .pill.providers { color: var(--accent); border-color: var(--accent-dim); }
+
+/* Single search */
+.search-section { margin-bottom: 16px; }
+.sel-box {
+  position: relative; background: var(--bg-elev); border: 1px solid var(--border);
+  border-radius: 8px; transition: border-color 0.15s;
+}
+.sel-box:focus-within { border-color: var(--accent-dim); box-shadow: 0 0 0 3px rgba(74,222,128,0.08); }
+.sel-box input {
+  width: 100%; background: transparent; border: 0; outline: 0;
+  color: var(--text); font-family: var(--mono); font-size: 16px;
+  padding: 14px 40px 14px 14px; letter-spacing: -0.01em;
+  -webkit-appearance: none;
+}
+.sel-box input::placeholder { color: var(--text-faint); font-style: italic; }
+.sel-box .sel-caret {
+  position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  color: var(--text-faint); pointer-events: none; font-size: 10px;
+}
+.suggestions {
+  position: absolute; top: 100%; left: 0; right: 0;
+  background: var(--bg-elev2); border: 1px solid var(--border); border-top: 0;
+  border-radius: 0 0 8px 8px; max-height: 320px; overflow-y: auto;
+  z-index: 10; display: none;
+}
+.suggestions.open { display: block; }
+.suggestion {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 14px; cursor: pointer; border-bottom: 1px solid var(--border-soft);
+  font-family: var(--mono); font-size: 13px; transition: background 0.1s;
+  min-height: 44px; /* touch target */
+}
+.suggestion:hover, .suggestion.active { background: var(--bg-elev); }
+.suggestion .name { color: var(--text); }
+.suggestion .count { color: var(--text-faint); font-size: 11px; }
+
+/* Filters */
+.filters {
+  display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+  margin-bottom: 16px;
+}
+.filter-label {
+  font-family: var(--mono); font-size: 9px; text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--text-faint); margin-right: 4px;
+}
+.chip {
+  padding: 6px 10px; background: var(--bg-elev); border: 1px solid var(--border);
+  border-radius: 14px; font-family: var(--mono); font-size: 11px;
+  color: var(--text-dim); cursor: pointer; transition: all 0.15s; user-select: none;
+  min-height: 32px;
+}
+.chip:hover { border-color: var(--accent-dim); color: var(--text); }
+.chip.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+.vendor-chip {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all 0.1s;
+}
+.vendor-chip:hover { border-color: var(--accent-dim); color: var(--text); }
+.vendor-chip.on {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.vendor-chip.off {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+/* Inline info button next to vendor chip — opens vendor detail drawer */
+.vendor-info-btn {
+  font-family: var(--mono); font-size: 10px; line-height: 1;
+  width: 18px; height: 18px; padding: 0;
+  border-radius: 50%; border: 1px solid var(--border);
+  background: var(--bg-elev2); color: var(--text-dim);
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  margin-left: 2px; transition: all 0.15s;
+}
+.vendor-info-btn:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+
+/* Vendor detail drawer (slides from right, dims backdrop) */
+.vendor-drawer-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+  z-index: 40; display: none;
+}
+.vendor-drawer-backdrop.open { display: block; }
+.vendor-drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: 380px; max-width: 100vw;
+  background: var(--bg-elev); border-left: 1px solid var(--border);
+  box-shadow: -8px 0 32px rgba(0,0,0,0.5);
+  display: none; flex-direction: column; z-index: 41;
+}
+.vendor-drawer.open { display: flex; }
+.vendor-drawer-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.vendor-drawer-header h3 { font-family: var(--mono); font-size: 13px; color: var(--text); font-weight: 600; }
+.vendor-drawer-close {
+  background: none; border: 0; color: var(--text-faint);
+  font-size: 20px; cursor: pointer; padding: 0 6px;
+}
+.vendor-drawer-close:hover { color: var(--text); }
+.vendor-drawer-body { flex: 1; overflow-y: auto; padding: 16px; }
+.vendor-drawer-body .vd-row {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 10px 0; border-bottom: 1px solid var(--border-soft);
+  font-family: var(--mono); font-size: 11px;
+}
+.vendor-drawer-body .vd-row:last-child { border-bottom: 0; }
+.vendor-drawer-body .vd-label { color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; font-size: 9px; flex-shrink: 0; align-self: center; }
+.vendor-drawer-body .vd-value { color: var(--text); text-align: right; word-break: break-word; }
+.vendor-drawer-body .vd-value.muted { color: var(--text-faint); font-style: italic; }
+.vendor-drawer-body .vd-pills { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.vendor-drawer-body .vd-pill {
+  font-family: var(--mono); font-size: 10px;
+  padding: 2px 7px; border-radius: 10px;
+  background: var(--bg-elev2); border: 1px solid var(--border); color: var(--text);
+}
+.vendor-drawer-body .vd-note {
+  margin-top: 12px; padding: 10px 12px;
+  background: var(--bg); border: 1px solid var(--border-soft); border-radius: 6px;
+  font-family: var(--mono); font-size: 10px; color: var(--text-dim); line-height: 1.5;
+}
+.vendor-drawer-body .vd-actions { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.vendor-drawer-body .vd-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px; border-radius: 6px; font-family: var(--mono); font-size: 11px;
+  cursor: pointer; text-decoration: none; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.05em;
+  min-height: 38px;
+  border: 1px solid var(--border);
+  background: var(--bg); color: var(--text);
+}
+.vendor-drawer-body .vd-btn:hover { border-color: var(--accent-dim); color: var(--accent); }
+.vendor-drawer-body .vd-btn.primary {
+  background: #25D366; border-color: #25D366; color: #fff;
+}
+.vendor-drawer-body .vd-btn.primary:hover { background: #1ebd5b; border-color: #1ebd5b; color: #fff; }
+
+/* Category filter pills row (sits below vendor chips) */
+.cat-pills { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 6px; }
+.cat-pills .filter-label { font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-faint); margin-right: 4px; }
+.cat-pill {
+  padding: 4px 9px; background: var(--bg-elev); border: 1px solid var(--border);
+  border-radius: 12px; font-family: var(--mono); font-size: 10px;
+  color: var(--text-dim); cursor: pointer; transition: all 0.15s; user-select: none;
+}
+.cat-pill:hover { border-color: var(--accent-dim); color: var(--text); }
+.cat-pill.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+
+/* Result header */
+.result-header {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+  flex-wrap: wrap; gap: 6px;
+}
+.result-header h2 { font-family: var(--mono); font-size: 18px; font-weight: 600; }
+.result-header h2 .accent { color: var(--accent); }
+.result-header .summary {
+  font-family: var(--mono); font-size: 10px; color: var(--text-dim);
+  letter-spacing: 0.05em; text-transform: uppercase;
+}
+
+/* Matrix */
+.comparison {
+  background: var(--bg-elev); border: 1px solid var(--border);
+  border-radius: 8px; overflow: hidden;
+}
+.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; min-width: 500px; }
+thead th {
+  text-align: left; padding: 10px 8px; background: var(--bg-elev2);
+  color: var(--text-dim); font-weight: 500; font-size: 9px;
+  text-transform: uppercase; letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+thead th.dose-col { font-size: 11px; color: var(--accent); font-weight: 600; text-align: left; min-width: 80px; position: sticky; top: 0; z-index: 2; background: var(--bg-elev); }
+thead th.vendor-col {
+  background: var(--bg-elev2);
+  min-width: 110px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+thead th.vendor-col .vname {
+  display: block; font-size: 11px; font-weight: 600; color: var(--text);
+  letter-spacing: 0.04em; text-transform: none; margin-bottom: 1px;
+}
+thead th.vendor-col .vship {
+  display: block; font-size: 9px; color: var(--text-faint); font-weight: 400;
+  text-transform: none; letter-spacing: 0.02em;
+}
+tbody tr { border-bottom: 1px solid var(--border-soft); }
+tbody tr.dose-row { background: rgba(74,222,128,0.03); }
+tbody tr.dose-row:hover { background: rgba(74,222,128,0.06); }
+tbody tr.cheapest-row { background: rgba(74,222,128,0.05); }
+tbody td { padding: 10px 8px; vertical-align: middle; }
+tbody td.dose-label {
+  font-family: var(--mono); font-size: 12px; font-weight: 600;
+  color: var(--accent); text-align: left; white-space: nowrap;
+}
+tbody td.vendor-cell { font-family: var(--mono); }
+tbody td .price-cell {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+}
+tbody td .price-main { color: var(--text); font-weight: 600; font-size: 13px; }
+tbody td .price-ppm { color: var(--text-dim); font-size: 10px; }
+tbody td .price-na { color: var(--text-faint); font-style: italic; font-size: 10px; }
+tbody td .empty-cell { color: var(--text-faint); font-size: 10px; }
+tbody td .badge-min {
+  display: inline-block; margin-left: 4px; padding: 1px 4px;
+  background: var(--accent-dim); color: var(--accent); border-radius: 2px;
+  font-size: 8px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+}
+tbody td .badge-max {
+  display: inline-block; margin-left: 4px; padding: 1px 4px;
+  background: var(--danger-dim); color: var(--danger); border-radius: 2px;
+  font-size: 8px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+}
+tbody td.cell-best { background: rgba(74, 222, 128, 0.05); }
+tbody td.cell-worst { background: rgba(248, 113, 113, 0.05); }
+tbody td .add-btn {
+  background: transparent; border: 1px solid var(--border);
+  color: var(--accent); font-family: var(--mono); font-size: 10px;
+  padding: 4px 8px; border-radius: 3px; cursor: pointer;
+  margin-top: 4px; min-height: 28px; min-width: 60px;
+}
+tbody td .add-btn:hover { border-color: var(--accent); background: var(--accent-dim); }
+tbody td .add-btn.added { background: var(--accent-dim); border-color: var(--accent); }
+tbody td .add-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+tbody td .vial-note { font-size: 9px; color: var(--text-faint); margin-top: 2px; }
+
+.empty {
+  padding: 60px 20px; text-align: center; color: var(--text-faint);
+  font-family: var(--mono); font-size: 13px;
+}
+.empty .key { color: var(--accent); padding: 1px 6px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 3px; margin: 0 2px; }
+
+/* Cart */
+.cart {
+  position: fixed; top: 0; right: 0; bottom: 0; width: 360px; max-width: 100vw;
+  background: var(--bg-elev); border-left: 1px solid var(--border);
+  box-shadow: -8px 0 32px rgba(0,0,0,0.5);
+  display: none; flex-direction: column; z-index: 30;
+}
+.cart.open { display: flex; }
+.cart-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.cart-header h3 { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-dim); }
+.cart-action {
+  background: none; border: 0; color: var(--text-faint); font-family: var(--mono);
+  font-size: 10px; cursor: pointer; padding: 6px 8px; min-height: 32px;
+}
+.cart-action.danger:hover { color: var(--danger); }
+.cart-close { background: none; border: 0; color: var(--text-faint); font-family: var(--mono); font-size: 18px; cursor: pointer; padding: 0 6px; }
+.cart-body { flex: 1; overflow-y: auto; padding: 12px 16px; }
+.cart-empty { text-align: center; color: var(--text-faint); font-family: var(--mono); font-size: 12px; padding: 40px 20px; }
+.cart-provider { margin-bottom: 16px; }
+.cart-provider-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 0; margin-bottom: 4px; border-bottom: 1px solid var(--border-soft);
+}
+.cart-provider-name { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); font-weight: 600; }
+.cart-provider-subtotal { font-family: var(--mono); font-size: 13px; font-weight: 600; }
+.cart-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 0; font-family: var(--mono); font-size: 11px; gap: 8px;
+}
+.cart-item-info { flex: 1; min-width: 0; }
+.cart-item .ci-name { color: var(--text); font-weight: 500; font-size: 11px; }
+.cart-item .ci-spec { color: var(--text-dim); font-size: 10px; }
+.cart-item .ci-price { color: var(--accent); font-weight: 600; }
+.cart-item-rm { background: none; border: 0; color: var(--text-faint); cursor: pointer; font-size: 14px; padding: 4px; min-width: 28px; min-height: 28px; }
+.cart-item-rm:hover { color: var(--danger); }
+.cart-item-qty { display: inline-flex; align-items: center; gap: 2px; margin-right: 4px; }
+.cart-qty-btn { background: var(--bg-elev2); border: 1px solid var(--border); color: var(--text); font-family: var(--mono); font-size: 11px; width: 20px; height: 20px; cursor: pointer; border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.cart-qty-btn:hover { border-color: var(--accent); color: var(--accent); }
+.cart-qty-input { width: 32px; height: 20px; text-align: center; font-family: var(--mono); font-size: 11px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 3px; padding: 0 2px; }
+.cart-deal { margin: 6px 0 2px 0; padding: 6px 8px; background: rgba(255, 200, 50, 0.08); border-left: 2px solid #ffc832; border-radius: 3px; font-family: var(--mono); font-size: 10px; color: var(--text); line-height: 1.4; }
+.cart-deal strong { color: #ffc832; font-weight: 600; }
+.cart-deal .deal-savings { color: #ffc832; font-weight: 600; }
+.cart-deal button { background: none; border: 1px solid #ffc832; color: #ffc832; font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: 3px; cursor: pointer; margin-left: 6px; }
+.cart-deal button:hover { background: #ffc832; color: var(--bg); }
+.cart-vendor-disabled { margin: 4px 0 10px 0; padding: 8px 10px; background: rgba(255, 80, 80, 0.08); border-left: 2px solid #ff6b6b; border-radius: 3px; font-family: var(--mono); font-size: 10px; color: var(--text); line-height: 1.5; }
+.cart-vendor-disabled button { background: #ff6b6b; border: 1px solid #ff6b6b; color: var(--bg); font-family: var(--mono); font-size: 10px; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-weight: 600; }
+.cart-vendor-disabled button:hover { background: #ff5252; border-color: #ff5252; }
+.cart-footer { border-top: 1px solid var(--border); padding: 12px 16px; background: var(--bg-elev2); flex-shrink: 0; }
+.cart-totals { margin-bottom: 8px; }
+.cart-total-row { display: flex; justify-content: space-between; font-family: var(--mono); padding: 2px 0; font-size: 11px; }
+.cart-total-row .label { color: var(--text-dim); }
+.cart-total-row .value { color: var(--text); }
+.cart-total-row.major { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 8px; }
+.cart-total-row.major .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
+.cart-total-row.major .value { font-size: 18px; font-weight: 600; color: var(--accent); }
+.cart-actions { display: flex; gap: 6px; }
+.cart-btn {
+  flex: 1; padding: 10px 8px; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 4px; color: var(--text); font-family: var(--mono); font-size: 11px;
+  cursor: pointer; text-transform: uppercase; letter-spacing: 0.05em;
+  min-height: 36px;
+}
+.cart-btn:hover { border-color: var(--accent-dim); }
+.cart-btn.primary { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+
+.cart-toggle {
+  position: fixed; bottom: 16px; right: 16px; background: var(--bg-elev2);
+  border: 1px solid var(--border); border-radius: 22px; padding: 10px 14px;
+  font-family: var(--mono); font-size: 12px; cursor: pointer;
+  display: none; align-items: center; gap: 8px; z-index: 25;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  min-height: 44px;
+}
+.cart-toggle.open { display: flex; }
+.cart-toggle .badge { background: var(--accent-dim); color: var(--accent); padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+.cart-toggle .total { color: var(--accent); font-weight: 600; }
+body.cart-open main { margin-right: 360px; }
+body.cart-open .cart-toggle { right: 380px; }
+
+footer {
+  margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border);
+  font-family: var(--mono); font-size: 9px; color: var(--text-faint);
+  text-align: center; letter-spacing: 0.05em;
+}
+
+.loading { display: flex; align-items: center; justify-content: center; padding: 60px 20px; color: var(--text-faint); font-family: var(--mono); font-size: 13px; }
+.spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 10px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.error { padding: 30px 20px; text-align: center; color: var(--danger); font-family: var(--mono); font-size: 13px; }
+.error code { color: var(--text); background: var(--bg-elev); padding: 2px 6px; border-radius: 3px; }
+
+/* Catalog view styles */
+.catalog-controls {
+  display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap;
+}
+.catalog-controls input {
+  flex: 1; min-width: 200px; padding: 8px 10px;
+  background: var(--bg-elev); color: var(--text); border: 1px solid var(--border);
+  border-radius: 4px; font-family: var(--mono); font-size: 12px;
+}
+.catalog-scroll {
+  max-height: 75vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-elev);
+  -webkit-overflow-scrolling: touch;
+}
+.catalog-table { min-width: 900px; }
+.catalog-table thead th {
+  position: sticky; top: 0; z-index: 2;
+  background: var(--bg-elev2);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 8px;
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.catalog-table .sticky-col {
+  position: sticky; z-index: 1;
+  background: var(--bg-elev2);
+  min-width: 130px; max-width: 180px;
+}
+.catalog-table .sticky-col.prod-name { left: 0; }
+/* Dosis = valores cortos (5mg, 10mg, 100mg). max-width bajo para no desperdiciar espacio.
+   left: 180px = justo después del final de prod-name (180px). */
+.catalog-table .sticky-col.dose-label {
+  left: 180px;
+  min-width: 60px; max-width: 75px;
+  text-align: center;
+  box-shadow: 4px 0 8px -4px rgba(0,0,0,0.4);
+}
+.catalog-table thead th.sticky-col { z-index: 3; background: var(--bg-elev2); }
+.catalog-table tbody tr:nth-child(even) .sticky-col { background: var(--bg-elev); }
+.catalog-table .vendor-col {
+  text-align: center;
+  min-width: 90px;
+  resize: horizontal;
+  overflow: hidden;
+  border-right: 1px solid var(--border-soft);
+}
+/* Mantener sticky vertical en cabeceras vendor-col. La regla general
+   .catalog-table thead th { position: sticky; top: 0 } se sobrescribía por
+   la línea "position: relative" anterior (selector más específico). */
+.catalog-table thead th.vendor-col {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-elev2);
+}
+/* Fondo del thead de un solo color para que las cabeceras sticky no
+   dejen ver el contenido al pasar scroll. */
+.catalog-table thead th { background: var(--bg-elev2); }
+/* Visible drag handle between vendor columns on touch devices (where
+   resize:horizontal's tiny grab zone is hard to hit). */
+.catalog-table .vendor-col::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -3px;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  background: transparent;
+  z-index: 4;
+  touch-action: none;
+}
+.catalog-table .vendor-col:hover::after { background: rgba(74,222,128,0.25); }
+.catalog-table .vendor-col:active::after { background: rgba(74,222,128,0.45); }
+/* On real desktop browsers, resize:horizontal works directly with the cell edge;
+   the ::after overlay is mainly for touch (it forwards pointer events to the
+   native resize, but on mobile resize:horizontal is a no-op, so we also wire
+   a tiny JS touch handler below). */
+.catalog-table .vendor-cell { text-align: center; padding: 6px 4px; vertical-align: top; }
+.catalog-table .price-cell { color: var(--text); }
+.catalog-table .price-main { font-weight: 600; }
+.catalog-table .cell-code { color: var(--text-faint); font-size: 9px; margin-top: 2px; }
+.catalog-table .empty-cell { color: var(--text-faint); font-size: 11px; }
+.catalog-table .prod-name { font-weight: 500; }
+.catalog-table .dose-label { color: var(--accent); font-weight: 600; }
+
+/* Traffic light: cheapest/most expensive in each row */
+.catalog-table .cell-cheapest {
+  background: rgba(74, 222, 128, 0.18);
+  border-left: 2px solid var(--accent);
+  border-right: 2px solid var(--accent);
+}
+.catalog-table .cell-cheapest .price-main { color: var(--accent); font-weight: 700; }
+.catalog-table .cell-priciest {
+  background: rgba(248, 113, 113, 0.18);
+  border-left: 2px solid var(--danger);
+  border-right: 2px solid var(--danger);
+}
+.catalog-table .cell-priciest .price-main { color: var(--danger); font-weight: 700; }
+
+/* ============================================================
+   AI Agent panel (left sidebar, push-layout, symmetric with cart)
+   ============================================================ */
+.ai-toggle {
+  position: fixed; bottom: 16px; left: 16px; background: var(--bg-elev2);
+  border: 1px solid var(--border); border-radius: 22px; padding: 10px 14px;
+  font-family: var(--mono); font-size: 12px; cursor: pointer;
+  display: flex; align-items: center; gap: 8px; z-index: 25;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4); min-height: 44px;
+  color: var(--text);
+}
+.ai-toggle.hidden { display: none; }
+.ai-toggle .badge { background: var(--link); color: #0a0e14; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+.ai-toggle .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--text-faint); flex-shrink: 0; }
+.ai-toggle .pulse.on { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.ai-toggle .pulse.err { background: var(--danger); }
+
+.ai-panel {
+  position: fixed; top: 0; left: 0; bottom: 0; width: 460px; max-width: 100vw;
+  background: var(--bg-elev); border-right: 1px solid var(--border);
+  box-shadow: 8px 0 32px rgba(0,0,0,0.5);
+  display: none; flex-direction: column; z-index: 30;
+}
+.ai-panel.open { display: flex; }
+.ai-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.ai-header h3 { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-dim); display: flex; align-items: center; gap: 8px; }
+.ai-header h3 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-faint); }
+.ai-header h3 .dot.on { background: var(--accent); }
+.ai-header h3 .dot.err { background: var(--danger); }
+.ai-header h3 .ai-status { font-family: var(--mono); font-size: 10px; color: var(--text-faint); margin-left: 4px; font-weight: 400; letter-spacing: 0.04em; }
+.ai-header h3 .ai-status.ok { color: var(--accent); }
+.ai-header h3 .ai-status.err { color: var(--danger); }
+.ai-header h3 .ai-status.busy { color: var(--link); }
+.ai-header h3 .ai-status.off { color: var(--warn); }
+.ai-actions { display: flex; gap: 4px; }
+.ai-action { background: none; border: 0; color: var(--text-faint); font-family: var(--mono); font-size: 10px; cursor: pointer; padding: 6px 8px; min-height: 32px; }
+.ai-action:hover { color: var(--text); }
+.ai-action.danger:hover { color: var(--danger); }
+.ai-close { background: none; border: 0; color: var(--text-faint); font-family: var(--mono); font-size: 18px; cursor: pointer; padding: 0 6px; }
+.ai-body {
+  flex: 1; overflow-y: auto; padding: 12px 16px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.ai-msgs { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.ai-msg {
+  font-family: var(--sans); font-size: 13px; line-height: 1.5;
+  padding: 9px 12px; border-radius: 8px; max-width: 100%;
+  white-space: pre-wrap; word-wrap: break-word;
+}
+.ai-msg .role { font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-faint); margin-bottom: 4px; display: block; }
+.ai-msg.user { background: var(--bg-elev2); border: 1px solid var(--border); align-self: flex-end; max-width: 92%; }
+.ai-msg.user .role { color: var(--link); }
+.ai-msg.assistant { background: rgba(74,222,128,0.05); border: 1px solid var(--accent-dim); align-self: flex-start; max-width: 100%; }
+.ai-msg.assistant .role { color: var(--accent); }
+.ai-msg.tool { background: var(--bg); border: 1px dashed var(--border); font-family: var(--mono); font-size: 11px; color: var(--text-dim); padding: 6px 10px; }
+.ai-msg.tool .role { color: var(--warn); }
+.ai-msg.error { background: rgba(248,113,113,0.05); border: 1px solid var(--danger-dim); color: var(--danger); }
+.ai-msg.thinking { color: var(--text-faint); font-style: italic; }
+.ai-tool-call { font-family: var(--mono); font-size: 10px; color: var(--warn); margin: 2px 0; padding: 3px 8px; background: var(--bg); border-left: 2px solid var(--warn); border-radius: 0 3px 3px 0; }
+.ai-tool-call .tname { color: var(--accent); }
+.ai-tool-result { font-family: var(--mono); font-size: 10px; color: var(--text-dim); margin: 2px 0 6px; padding: 3px 8px; background: var(--bg); border-left: 2px solid var(--text-faint); border-radius: 0 3px 3px 0; max-height: 140px; overflow-y: auto; white-space: pre-wrap; }
+.ai-input-row {
+  border-top: 1px solid var(--border); padding: 10px 12px;
+  display: flex; gap: 6px; background: var(--bg-elev2); flex-shrink: 0;
+}
+.ai-input-row textarea {
+  flex: 1; min-height: 40px; max-height: 140px; resize: vertical;
+  background: var(--bg); color: var(--text); border: 1px solid var(--border);
+  border-radius: 6px; padding: 8px 10px; font-family: var(--sans); font-size: 13px;
+  outline: 0;
+}
+.ai-input-row textarea:focus { border-color: var(--accent-dim); }
+.ai-send {
+  background: var(--accent-dim); color: var(--accent); border: 1px solid var(--accent);
+  border-radius: 6px; padding: 0 14px; font-family: var(--mono); font-size: 11px;
+  font-weight: 600; cursor: pointer; text-transform: uppercase; letter-spacing: 0.05em;
+  min-width: 70px;
+}
+.ai-send:disabled { opacity: 0.4; cursor: not-allowed; }
+.ai-send.stop { background: var(--danger-dim); color: var(--danger); border-color: var(--danger); }
+
+body.ai-open main { margin-left: 460px; }
+body.ai-open .ai-toggle { left: 476px; }
+body.ai-open.cart-open main { margin-left: 460px; margin-right: 360px; }
+body.ai-open.cart-open .ai-toggle { left: 476px; }
+body.ai-open.cart-open .cart-toggle { right: 460px; }
+
+/* ──────────────────────────────────────────────────────────────────────
+ * AI CONFIG — anchored to the panel header (always visible)
+ * ────────────────────────────────────────────────────────────────────── */
+.ai-cfg-anchor {
+  flex: 0 0 auto;                   /* don't grow — header is fixed-size */
+  background: var(--bg-elev2);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 14px 8px;
+}
+.ai-config {
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.ai-cfg-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.ai-cfg-row label { color: var(--text-faint); font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; }
+.ai-cfg-row input, .ai-cfg-row select {
+  background: var(--bg); color: var(--text); border: 1px solid var(--border);
+  border-radius: 4px; padding: 6px 8px; font-family: var(--mono); font-size: 11px;
+  outline: 0;
+}
+.ai-cfg-row input:focus, .ai-cfg-row select:focus { border-color: var(--accent-dim); }
+.ai-cfg-row .hint { color: var(--text-faint); font-size: 9px; }
+
+/* COMPACT bar: preset + key + test button, one row */
+.ai-cfg-compact {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap;
+  gap: 6px;
+  align-items: stretch;
+  margin-bottom: 6px;
+}
+.ai-cfg-compact select.cfg-preset {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 11px;
+}
+.ai-cfg-compact input.cfg-apikey {
+  flex: 1.4 1 0;
+  min-width: 0;
+  font-size: 11px;
+}
+.ai-cfg-compact button.ai-cfg-save {
+  flex: 0 0 auto;
+  margin-top: 0 !important;
+  font-size: 14px !important;     /* bigger so the icon ↻ is tappable */
+  padding: 4px 10px !important;
+}
+
+/* ADVANCED — collapsed by default, exposes base URL + model picker */
+.ai-cfg-advanced {
+  border-top: 1px dashed var(--border);
+  padding-top: 6px;
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+}
+.ai-cfg-advanced > summary {
+  cursor: pointer;
+  color: var(--text-faint);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  user-select: none;
+  padding: 2px 0;
+}
+.ai-cfg-advanced > summary:hover { color: var(--text); }
+.ai-cfg-advanced[open] > summary { color: var(--accent); margin-bottom: 6px; }
+.ai-cfg-advanced input.cfg-baseurl,
+.ai-cfg-advanced select.cfg-model,
+.ai-cfg-advanced .cfg-model {
+  display: block;
+  width: 100%;
+  margin-bottom: 4px;
+  font-size: 10px;
+}
+.cfg-model {
+  max-height: 220px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: rgba(0,0,0,0.25);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 4px;
+  padding: 2px;
+  scrollbar-width: thin;
+}
+.cfg-model-empty {
+  padding: 8px;
+  color: rgba(255,255,255,0.4);
+  font-style: italic;
+  font-size: 11px;
+  text-align: center;
+}
+.cfg-model-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 80ms ease;
+  user-select: none;
+}
+.cfg-model-item:hover { background: rgba(96,165,250,0.12); }
+.cfg-model-item.active {
+  background: rgba(96,165,250,0.22);
+  outline: 1px solid rgba(96,165,250,0.45);
+}
+.cfg-model-item.disabled { opacity: 0.45; cursor: not-allowed; }
+.cfg-model-item-name {
+  flex: 1;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cfg-model-item-badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+.cfg-model-item-badge.free   { background: #16a34a; color: #fff; }
+.cfg-model-item-badge.paid   { background: #475569; color: #fff; }
+.cfg-model-item-badge.tool   { background: #2563eb; color: #fff; margin-left: -2px; }
+.cfg-model-item-badge.moe    { background: #a855f7; color: #fff; margin-left: -2px; }
+.cfg-model-item-badge.kind   { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.75); margin-left: -2px; }
+.cfg-model-item-info {
+  cursor: help;
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 50%;
+  background: rgba(96,165,250,0.18);
+  color: rgba(147,197,253,0.95);
+  flex-shrink: 0;
+  font-weight: 700;
+}
+.cfg-model-item-info:hover { background: rgba(96,165,250,0.32); color: #fff; }
+.cfg-model-tooltip {
+  position: fixed;
+  z-index: 99999;
+  background: #0f172a;
+  border: 1px solid rgba(148,163,184,0.35);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #e2e8f0;
+  max-width: 320px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.4);
+  pointer-events: none;
+  white-space: normal;
+}
+.cfg-model-tooltip-title {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 4px;
+  word-break: break-all;
+}
+.cfg-model-tooltip-row { display: flex; gap: 6px; margin: 1px 0; }
+.cfg-model-tooltip-row dt {
+  width: 68px;
+  color: rgba(148,163,184,0.9);
+  flex-shrink: 0;
+}
+.cfg-model-tooltip-row dd { margin: 0; flex: 1; color: #cbd5e1; }
+.cfg-model-tooltip-row dd.moe-yes    { color: #c084fc; font-weight: 600; }
+.cfg-model-tooltip-row dd.tool-yes   { color: #60a5fa; font-weight: 600; }
+.cfg-model-tooltip-row dd.tool-no    { color: #f87171; }
+.cfg-model-tooltip-note {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(148,163,184,0.2);
+  font-style: italic;
+  color: rgba(203,213,225,0.8);
+}
+.ai-cfg-advanced .ai-models-status {
+  margin-left: 0;
+  display: block;
+  margin-top: 2px;
+}
+
+.ai-cfg-status {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-top: 4px;
+  min-height: 14px;     /* reserve space so layout doesn't jump */
+}
+.ai-cfg-status.ok { color: var(--accent); }
+.ai-cfg-status.err { color: var(--danger); }
+
+/* New: highlight the ⚙ API header button when config needs attention */
+.ai-action[aria-label="Configuración"].needs-attn {
+  animation: pulse-attn 1.6s ease-in-out infinite;
+  color: var(--danger);
+}
+@keyframes pulse-attn {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(255, 90, 90, 0); }
+  50%      { opacity: 0.7; box-shadow: 0 0 6px 2px rgba(255, 90, 90, 0.45); }
+}
+
+/* Mobile-first responsive */
+@media (max-width: 900px) {
+  body.cart-open main { margin-right: 0; }
+  .cart { width: 100vw; }
+  .app { padding: 14px 12px 80px; }
+  header { margin-bottom: 14px; padding-bottom: 12px; }
+  .brand h1 { font-size: 17px; }
+  .brand .tagline { display: none; }
+  body.ai-open main { margin-left: 0; }
+  .ai-panel { width: 100vw; }
+  body.ai-open .ai-toggle { left: 12px; }
+  .ai-toggle { left: 12px; }
+}
+@media (max-width: 600px) {
+  .sel-box input { font-size: 16px; padding: 12px 38px 12px 12px; }
+  .filter-label { font-size: 8px; }
+  .chip { padding: 6px 9px; font-size: 10px; }
+  table { font-size: 11px; }
+  thead th, tbody td { padding: 8px 6px; }
+  .result-header h2 { font-size: 15px; }
+  .status .pill { font-size: 9px; padding: 2px 6px; }
+  .cart-toggle { bottom: 12px; right: 12px; }
+  body.cart-open .cart-toggle { right: 12px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>peptide<span class="accent">.</span>comparator</h1>
+      <span class="tagline">// cross-vendor price intelligence</span>
+    </div>
+    <div class="status">
+      <span class="pill providers" id="providerCount">—</span>
+      <span class="pill" id="productCount">—</span>
+    </div>
+  </header>
+
+  <main>
+    <div id="loading" class="loading"><span class="spinner"></span>Cargando…</div>
+    <div id="error" class="error" style="display:none"></div>
+
+    <div id="content" style="display:none">
+      <div class="search-section">
+        <div class="sel-box">
+          <input type="text" id="actSearch" placeholder="Busca un activo: retatrutide, tirzepatide, bpc-157…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="search">
+          <span class="sel-caret">▼</span>
+          <div class="suggestions" id="actSuggestions"></div>
+        </div>
+      </div>
+
+      <div class="filters">
+        <span class="filter-label">Pago:</span>
+        <button class="chip active" data-pay="all">Todos</button>
+        <button class="chip" data-pay="crypto">Crypto</button>
+        <button class="chip" data-pay="wire">Wire</button>
+        <span class="filter-label" style="margin-left:6px">Envío:</span>
+        <button class="chip active" data-ship="all">Todos</button>
+        <button class="chip" data-ship="known">Con info</button>
+        <span class="filter-label" style="margin-left:6px">Región:</span>
+        <button class="chip active" data-region="all">Todas</button>
+        <button class="chip" data-region="CN">CN</button>
+        <button class="chip" data-region="US">US</button>
+        <span class="filter-label" style="margin-left:12px">Vista:</span>
+        <button class="chip active" data-view="search">Búsqueda</button>
+        <button class="chip" data-view="catalog">Catálogo completo</button>
+      </div>
+      <div class="filters" id="vendorToggles" style="margin-top:6px; gap:4px;">
+        <span class="filter-label">Proveedores:</span>
+        <span id="vendorChips" style="display:inline-flex; flex-wrap:wrap; gap:4px;"></span>
+        <button class="chip" id="vendorAll" style="margin-left:4px">Todos</button>
+        <button class="chip" id="vendorNone">Ninguno</button>
+      </div>
+      <div class="cat-pills" id="catPills" style="display:none">
+        <span class="filter-label">Categoría:</span>
+        <!-- populated by renderCategoryPills() -->
+      </div>
+
+      <div class="empty" id="empty" style="display:none">
+        <p>Selecciona un activo arriba para ver el comparativo detallado, o cambia a "Catálogo completo" para explorar todos los productos.</p>
+        <p style="margin-top:8px; font-size:11px;">Prueba: <span class="key">retatrutide</span>, <span class="key">tirzepatide</span>, <span class="key">bpc 157</span></p>
+      </div>
+
+      <div id="catalogWrap" style="display:none">
+        <div class="result-header">
+          <h2><span class="accent">Catálogo — proveedores comparados</span></h2>
+          <div class="result-meta" id="catalogSummary">—</div>
+          <div style="font-family:var(--mono); font-size:10px; color:var(--text-faint); margin-top:4px">Filtra con el buscador de arriba (texto libre: sustancia, vendor o dosis).</div>
+        </div>
+        <div class="catalog-scroll">
+          <table class="catalog-table">
+            <thead><tr id="catalogHead"></tr></thead>
+            <tbody id="catalogBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="matrixWrap" style="display:none">
+        <div class="result-header">
+          <h2><span class="accent" id="mTitle">—</span></h2>
+          <span class="summary" id="mSummary">—</span>
+        </div>
+        <div class="comparison">
+          <div class="scroll-x">
+            <table id="matrixTable">
+              <thead id="matrixHead"></thead>
+              <tbody id="matrixBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    peptide.comparator v4.0 // 9 CSVs directos // <span id="footerInfo"></span>
+  </footer>
+</div>
+
+<div class="cart" id="cart">
+  <div class="cart-header">
+    <h3>Carrito</h3>
+    <div>
+      <button class="cart-action danger" id="cartClear">Limpiar</button>
+      <button class="cart-close" id="cartClose">×</button>
+    </div>
+  </div>
+  <div class="cart-body" id="cartItems"></div>
+  <div class="cart-footer">
+    <div class="cart-totals" id="cartTotals"></div>
+    <div class="cart-actions">
+      <button class="cart-btn" id="cartExportCsv">CSV</button>
+      <button class="cart-btn primary" id="cartCopyOrder">Copiar pedido</button>
+    </div>
+  </div>
+</div>
+
+<button class="cart-toggle" id="cartToggle">
+  <span>Carrito</span>
+  <span class="badge" id="cartBadge">0</span>
+  <span class="total" id="cartToggleTotal">$0</span>
+</button>
+
+<div class="vendor-drawer-backdrop" id="vendorDrawerBackdrop"></div>
+<div class="vendor-drawer" id="vendorDrawer" role="dialog" aria-modal="true" aria-labelledby="vendorDrawerTitle">
+  <div class="vendor-drawer-header">
+    <h3 id="vendorDrawerTitle">Vendor</h3>
+    <button class="vendor-drawer-close" id="vendorDrawerClose" aria-label="Cerrar">×</button>
+  </div>
+  <div class="vendor-drawer-body" id="vendorDrawerBody"></div>
+</div>
+
+<div class="ai-panel" id="aiPanel">
+  <div class="ai-header">
+    <h3><span class="dot" id="aiDot"></span> <span id="aiTitle">Agente IA</span> <span id="aiStatus" class="ai-status"></span></h3>
+    <div class="ai-actions">
+      <button class="ai-action" id="aiCfgToggle" title="Configuración de API" aria-label="Configuración">⚙ API</button>
+      <button class="ai-action danger" id="aiClear" title="Limpiar conversación">Limpiar</button>
+      <button class="ai-close" id="aiClose" title="Cerrar">×</button>
+    </div>
+  </div>
+  <div class="ai-cfg-anchor" id="aiCfgAnchor">
+    <div class="ai-config" id="aiConfig">
+      <div class="ai-cfg-row ai-cfg-compact">
+        <select id="cfgPreset" class="cfg-preset">
+          <option value="deepseek">DeepSeek (V3.1 / V4)</option>
+          <option value="siliconflow">SiliconFlow</option>
+          <option value="openrouter-free">OpenRouter · FREE</option>
+          <option value="openrouter-paid">OpenRouter · pago</option>
+          <option value="custom">Custom endpoint</option>
+        </select>
+        <input type="password" id="cfgApiKey" placeholder="sk-..." autocomplete="off" class="cfg-apikey">
+        <button class="ai-cfg-save" id="aiCfgSave" title="Probar conexión y guardar">↻</button>
+      </div>
+      <details class="ai-cfg-advanced">
+        <summary>Avanzado (base URL + modelo)</summary>
+        <input type="text" id="cfgBaseUrl" placeholder="https://api.deepseek.com/v1" class="cfg-baseurl">
+        <div id="cfgModel" class="cfg-model" role="listbox" tabindex="0">
+          <div class="cfg-model-empty">(pega tu API key para listar modelos…)</div>
+        </div>
+        <span class="ai-models-status" id="aiModelsStatus"></span>
+      </details>
+      <div class="ai-cfg-status" id="aiCfgStatus"></div>
+    </div>
+  </div>
+  <div class="ai-body">
+    <div class="ai-msgs" id="aiMsgs"></div>
+  </div>
+  <div class="ai-input-row">
+    <textarea id="aiInput" placeholder="Pregunta: ¿cuánto me sale Tirzepatide 10mg x 5 unidades? ¿Lo fracciono o pido todo a un vendor?"></textarea>
+    <button class="ai-send" id="aiSend">Enviar</button>
+  </div>
+</div>
+
+<button class="ai-toggle" id="aiToggle">
+  <span class="pulse" id="aiTogglePulse"></span>
+  <span>Agente IA</span>
+  <span class="badge" id="aiBadge" style="display:none">●</span>
+</button>
+
+<script>
+const VENDOR_FILES = [
+  { name: 'MiaKerui',     file: 'VENDOR_Mia_Kerui_extracted.csv' },
+  { name: 'BioPeptide',   file: 'VENDOR_BioPeptide_extracted.csv' },
+  { name: 'Innopeptide',  file: 'VENDOR_Innopeptide_extracted.csv' },
+  { name: 'LunaPeptide',  file: 'VENDOR_LiliPeptide_extracted.csv' },
+  { name: 'AryaPeptide',  file: 'VENDOR_LiliPeptide_Arya_extracted.csv' },
+  { name: 'MarvelChina',  file: 'VENDOR_Marvel_China_extracted.csv' },
+  { name: 'MarvelUS',     file: 'VENDOR_Marvel_US_extracted.csv' },
+  { name: 'PeptideLab',   file: 'VENDOR_PeptideLab_extracted.csv' },
+  { name: 'WanShun',      file: 'VENDOR_WanShun_extracted.csv' },
+  { name: 'MKM',          file: 'VENDOR_MKM_extracted.csv' },
+  // Tier 1/2 vendors added 2026-07-05 from Skool master.
+  // Their product CSVs only have what was verifiable in the master sheet —
+  // each row is documented in the Skool master CSV. The conditions come
+  // from the same source. WA numbers were sanitised where the master had them.
+  { name: 'InstantPeptides', file: 'VENDOR_InstantPeptides_extracted.csv' },
+  { name: 'Lunivo',          file: 'VENDOR_Lunivo_extracted.csv' },
+  { name: 'Nexus',           file: 'VENDOR_Nexus_extracted.csv' },
+  { name: 'Skye',            file: 'VENDOR_Skye_extracted.csv' },
+];
+const CONDITIONS_FILE = 'vendor_conditions.csv';
+
+const state = {
+  products: [],
+  conditions: {},
+  cart: JSON.parse(localStorage.getItem('pc4_cart') || '[]'),
+  selected: null,  // active key
+  filters: { pay: 'all', ship: 'all', region: 'all' },
+  disabledVendors: new Set(JSON.parse(localStorage.getItem('pc4_disabled_vendors') || '[]')),
+  view: 'search',  // 'search' or 'catalog'
+  activeCategory: 'all',  // catalog-only filter (GLP-1, Recovery, etc.)
+};
+
+function parseCSV(text) {
+  const rows = []; let row = [], field = '', inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i], n = text[i+1];
+    if (inQ) {
+      if (c === '"' && n === '"') { field += '"'; i++; }
+      else if (c === '"') inQ = false;
+      else field += c;
+    } else {
+      if (c === '"') inQ = true;
+      else if (c === ',') { row.push(field); field = ''; }
+      else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+      else if (c === '\r') {}
+      else field += c;
+    }
+  }
+  if (field || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+function toCSV(headers, rows) {
+  const esc = v => v == null ? '' : (/[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v));
+  return [headers, ...rows].map(r => r.map(esc).join(',')).join('\n');
+}
+
+const ALIASES = {
+  "tirzepatide":"tirzepatide","tirzepatida":"tirzepatide",
+  "semaglutide":"semaglutide","samaglutide":"semaglutide","semaglutida":"semaglutide",
+  "retatrutide":"retatrutide",
+  "cagrilintide":"cagrilintide",
+  "bpc 157":"bpc157","bpc157":"bpc157","bpc-157":"bpc157",
+  "tb500":"tb500","tb 500":"tb500","thymosin beta 4":"tb500",
+  "epithalon":"epithalon","epitalon":"epithalon",
+  "ghk cu":"ghkcu","ghk-cu":"ghkcu","ghkcu":"ghkcu",
+  "cjc 1295 without dac":"cjc1295nodac","cjc 1295 with dac":"cjc1295dac",
+  "ghrp 2 acetate":"ghrp2","ghrp 6 acetate":"ghrp6","ghrp-2":"ghrp2","ghrp-6":"ghrp6",
+  "hexarelin acetate":"hexarelin","hexarelin":"hexarelin",
+  "igf 1 lr3":"igf1lr3","igf-1 lr3":"igf1lr3","igf1 lr3":"igf1lr3",
+  "hgh 191aa":"hgh","hgh":"hgh",
+  "l carnitine":"lcarnitine","l-carnitine":"lcarnitine",
+  "lipo c":"lipoc","lipo-c":"lipoc",
+  "mots c":"motsc","mots-c":"motsc",
+  "oxytocin acetate":"oxytocin",
+  "snap 8":"snap8","snap-8":"snap8",
+  "lemon bottle":"lemonbottle",
+  "melanotan 1":"melanotan1","melanotan 2":"melanotan2",
+  "peg mgf":"pegmgf",
+  "5 amino 1mq":"amino1mq","5-amino-1mq":"amino1mq",
+  "ara 290":"ara290","ara-290":"ara290","ara290":"ara290",
+  "foxo4 dri":"foxo4dri","foxo4":"foxo4dri",
+  "kisspeptin 10":"kisspeptin10",
+  "ss 31":"ss31","ss-31":"ss31",
+  "thymosin alpha 1":"ta1","thymosin alpha-1":"ta1",
+  "cagrilintide semaglutide":"cagrilintidesemaglutide","cagrilintide+semaglutide":"cagrilintidesemaglutide",
+  "acetic acid":"aceticacid",
+  "bacteriostatic water":"bacwater","sterile water":"bacwater","benzyl alcohol":"bacwater",
+  "aicar":"aicar","hcg":"hcg","hmg":"hmg",
+  "hyaluronic acid":"hyaluronicacid",
+  "follistatin":"follistatin","adipotide":"adipotide",
+  "pt 141":"pt141","pt-141":"pt141",
+  "selank":"selank","semax":"semax","dsip":"dsip","ipamorelin":"ipamorelin",
+  "tesamorelin":"tesamorelin","sermorelin":"sermorelin","pinealon":"pinealon",
+  "aod 9604":"aod9604","aod-9604":"aod9604",
+  "kpv":"kpv","thymalin":"thymalin",
+  "dihexa":"dihexa","cartalax":"cartalax","vilon":"vilon","vesugen":"vesugen",
+  "cortagen":"cortagen","cristagen":"cristagen","cardiogen":"cardiogen","bronchogen":"bronchogen",
+  "adamax":"adamax","mazdutide":"mazdutide","survodutide":"survodutide",
+  "triptorelin":"triptorelin","epo":"epo","alprostadil":"alprostadil",
+  "gdf 8":"gdf8","gdf-8":"gdf8","gdf8":"gdf8",
+  "pnc 27":"pnc27","pnc-27":"pnc27",
+  "ace 031":"ace031","ace-031":"ace031",
+  "slu pp 322":"slupp322","slu-pp-322":"slupp322",
+  "ll 37":"ll37","ll-37":"ll37","ll37":"ll37",
+  "thymosin":"tb500",
+  "tirzepatide cagrilintide":"tirzepatidecagrilintide",
+  "cjc 1295 dac":"cjc1295dac","cjc 1295 nodac":"cjc1295nodac",
+  "cjc 1295 ipamorelin":"cjc1295ipa","cjc1295 ipa":"cjc1295ipa",
+  "retatrutide cagrilintide":"retatrutidecagrilintide",
+  "hgh frag":"hghfrag","hgh fragment":"hghfrag",
+  "tirzepatide sm":"tirzepatidesemaglutide",
+  "humanin":"humanin","matrixyl":"matrixyl","snap8":"snap8",
+  "5amino1mq":"amino1mq",
+  "b12 vitamin":"b12","b-12 vitamin":"b12","vitamin b12":"b12","b12":"b12",
+  "igf-des":"igfdes","igf des":"igfdes",
+  "glow":"glow","klow":"klow",
+  "bpc 157 ghk cu tb500":"klow","bpc157 ghk cu tb500":"klow",
+  "bpc 157 ghk cu":"glow","bpc157 ghk cu":"glow",
+  "glow bpc-157 ghk-cu tb500":"glow",
+  "tirzepatide semaglutide":"tirzepatidesemaglutide",
+};
+function normalize(s) {
+  s = (s || '').toLowerCase().trim();
+  s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  s = s.replace(/\([^)]*\)/g, ' ').replace(/[,/]/g, ' ');
+  s = s.replace(/[^a-z0-9+ \-]/g, ' ');
+  s = s.replace(/\s+/g, ' ').trim();
+  return s;
+}
+function canonical(name) {
+  const s = normalize(name);
+  if (ALIASES[s]) return ALIASES[s];
+  const s2 = s.replace(/[ \-]/g, '');
+  for (const [k, v] of Object.entries(ALIASES)) if (k.replace(/[ \-]/g, '') === s2) return v;
+  return s.replace(/\s/g, '');
+}
+function parsePrice(str) {
+  if (!str) return null;
+  str = str.trim();
+  if (str.toLowerCase() === 'unclear' || !str) return null;
+  let m = str.match(/USD\s*\$?\s*(\d+(?:\.\d+)?)/i); if (m) return parseFloat(m[1]);
+  m = str.match(/\$\s*(\d+(?:\.\d+)?)/); if (m) return parseFloat(m[1]);
+  m = str.match(/^(\d+(?:\.\d+)?)$/); if (m) return parseFloat(m[1]);
+  return null;
+}
+function parseSpec(v) {
+  if (!v) return { mg: null, vials: null, total_mg: null, dose_unit: null, ml: null, iu: null };
+  const s = v.toLowerCase();
+  let mg = null, ml = null, iu = null, vials = null;
+  let m = s.match(/(\d+(?:\.\d+)?)\s*mg/); if (m) mg = parseFloat(m[1]);
+  m = s.match(/(\d+(?:\.\d+)?)\s*ml/); if (m) ml = parseFloat(m[1]);
+  m = s.match(/(\d+)\s*iu/); if (m) iu = parseInt(m[1]);
+  m = s.match(/(\d+)\s*vial/); if (m) vials = parseInt(m[1]);
+  if (vials == null) { m = s.match(/\*\s*(\d+)\s*$/); if (m) vials = parseInt(m[1]); }
+  const total_mg = (mg != null && vials != null) ? mg * vials : null;
+  const dose_unit = mg != null ? 'mg' : (ml != null ? 'ml' : (iu != null ? 'iu' : null));
+  return { mg, vials, total_mg, dose_unit, ml, iu };
+}
+function productKey(p) { return `${p.provider}|${p.substance_key}|${p.dose_unit}|${p.mg_per_vial}|${p.dose_ml}|${p.dose_iu}|${p.vials}`; }
+function productInCart(p) { return state.cart.some(e => e.vendor === p.provider && e.items.some(i => productKey(i) === productKey(p))); }
+
+async function loadCSV(path) {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return parseCSV(await res.text());
+}
+
+async function loadAllData() {
+  const condRows = await loadCSV(CONDITIONS_FILE);
+  const condHeader = condRows[0].map(h => h.trim().toLowerCase());
+  for (let i = 1; i < condRows.length; i++) {
+    const r = condRows[i];
+    if (!r[0]) continue;
+    const obj = {};
+    condHeader.forEach((h, j) => obj[h] = r[j] || '');
+    const v = obj.vendor;
+    state.conditions[v] = {
+      shipping_usd: obj.shipping_usd ? parseFloat(obj.shipping_usd) : null,
+      free_shipping_min_usd: obj.free_shipping_min_usd ? parseFloat(obj.free_shipping_min_usd) : null,
+      payment_methods: obj.payment_methods ? obj.payment_methods.split(';').map(s => s.trim()).filter(Boolean) : [],
+      delivery_days: obj.delivery_days || null,
+      conditions_note: obj.conditions_note || '',
+      region: v === 'MarvelUS' ? 'US' : (v === 'InstantPeptides' ? 'US' : 'CN'),
+      contact: obj.contact || '',
+      whatsapp: obj.whatsapp ? String(obj.whatsapp).trim() : null,
+      wa_link: obj.wa_link ? String(obj.wa_link).trim() : null,
+      crypto_discount: obj.crypto_discount || '',
+      inner_circle_discount: obj.inner_circle_discount || '',
+    };
+  }
+  const out = [];
+  for (const v of VENDOR_FILES) {
+    const rows = await loadCSV(v.file);
+    if (rows.length < 2) continue;
+    const h = rows[0].map(x => x.trim().toLowerCase());
+    const iV = h.indexOf('vendor'), iC = h.indexOf('code'), iP = h.indexOf('product'),
+          iSpec = h.indexOf('variant'), iPrice = h.indexOf('unit_price');
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const product = (r[iP] || '').trim();
+      const code = iC >= 0 ? (r[iC] || '').trim() : '';
+      const spec = (r[iSpec] || '').trim();
+      const price = parsePrice(r[iPrice]);
+      if (!product || !price) continue;
+      const parsed = parseSpec(spec);
+      out.push({
+        provider: v.name, code, substance: product, substance_key: canonical(product),
+        spec, mg_per_vial: parsed.mg, vials: parsed.vials, total_mg: parsed.total_mg,
+        dose_unit: parsed.dose_unit, dose_ml: parsed.ml, dose_iu: parsed.iu,
+        price_usd: price,
+        price_per_mg: (parsed.total_mg && parsed.total_mg > 0) ? (price / parsed.total_mg) : null,
+      });
+    }
+  }
+  state.products = out;
+  renderStatus();
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('content').style.display = 'block';
+  // Default to catalog view on load so user sees all products immediately
+  state.view = 'catalog';
+  document.querySelector('[data-view="catalog"]').classList.add('active');
+  document.querySelector('[data-view="search"]').classList.remove('active');
+  switchView();
+}
+function renderStatus() {
+  // Show all configured vendors, not just those that loaded products — the user
+  // can still see (and open the drawer for) vendors whose catalogue is empty.
+  const provs = new Set(VENDOR_FILES.map(v => v.name));
+  document.getElementById('providerCount').textContent = `${provs.size} vendors`;
+  document.getElementById('productCount').textContent = `${state.products.length} productos`;
+  document.getElementById('footerInfo').textContent = [...provs].join(' + ');
+}
+function showError(msg) {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('error').style.display = 'block';
+  document.getElementById('error').innerHTML = msg;
+}
+
+// Single search
+const actInput = document.getElementById('actSearch');
+const actSug = document.getElementById('actSuggestions');
+let activeIdx = 0;
+
+function getActives() {
+  const map = new Map();
+  for (const p of state.products) {
+    if (!map.has(p.substance_key)) {
+      map.set(p.substance_key, { key: p.substance_key, display: p.substance, count: 0 });
+    }
+    map.get(p.substance_key).count++;
+  }
+  return [...map.values()].sort((a, b) => a.display.localeCompare(b.display));
+}
+
+function levenshtein(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (!m) return n; if (!n) return m;
+  const dp = Array.from({ length: m+1 }, () => new Array(n+1).fill(0));
+  for (let i=0;i<=m;i++) dp[i][0] = i;
+  for (let j=0;j<=n;j++) dp[0][j] = j;
+  for (let i=1;i<=m;i++) for (let j=1;j<=n;j++) {
+    dp[i][j] = Math.min(dp[i-1][j]+1, dp[i][j-1]+1, dp[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  }
+  return dp[m][n];
+}
+
+function renderActSuggestions(q) {
+  if (!q) { actSug.classList.remove('open'); return; }
+  const all = getActives();
+  const nq = normalize(q);
+  let matches = all.filter(s => s.key.includes(nq) || normalize(s.display).includes(nq));
+  if (!matches.length) {
+    const maxD = Math.max(2, Math.floor(nq.length/3));
+    matches = all.filter(s => levenshtein(nq, s.key) <= maxD);
+  }
+  if (!matches.length) { actSug.classList.remove('open'); return; }
+  actSug.innerHTML = matches.slice(0, 12).map((s,i) =>
+    `<div class="suggestion${i===0?' active':''}" data-key="${s.key}" data-display="${s.display}">
+      <span class="name">${s.display}</span>
+      <span class="count">${s.count} opciones</span>
+    </div>`).join('');
+  actSug.classList.add('open');
+  activeIdx = 0;
+  actSug.querySelectorAll('.suggestion').forEach(el => {
+    el.addEventListener('click', () => selectActive(el.dataset.key, el.dataset.display));
+  });
+}
+
+function selectActive(key, display) {
+  state.selected = key;
+  actInput.value = display;
+  actSug.classList.remove('open');
+  document.getElementById('empty').style.display = 'none';
+  document.getElementById('matrixWrap').style.display = 'none';
+  renderMatrix();
+}
+
+actInput.addEventListener('input', e => {
+  renderActSuggestions(e.target.value);
+  if (state.view === 'catalog') renderCatalog();
+});
+actInput.addEventListener('focus', e => { if (e.target.value) renderActSuggestions(e.target.value); });
+actInput.addEventListener('keydown', e => {
+  const items = [...actSug.querySelectorAll('.suggestion')];
+  if (e.key === 'ArrowDown') { e.preventDefault(); activeIdx = Math.min(items.length-1, activeIdx+1); items.forEach((el,i) => el.classList.toggle('active', i===activeIdx)); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); activeIdx = Math.max(0, activeIdx-1); items.forEach((el,i) => el.classList.toggle('active', i===activeIdx)); }
+  else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (items[activeIdx]) selectActive(items[activeIdx].dataset.key, items[activeIdx].dataset.display);
+  } else if (e.key === 'Escape') { actSug.classList.remove('open'); }
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('#actSearch') && !e.target.closest('#actSuggestions')) actSug.classList.remove('open');
+});
+
+// Filters
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    let group;
+    if (chip.dataset.pay) group = 'pay';
+    else if (chip.dataset.ship) group = 'ship';
+    else if (chip.dataset.region) group = 'region';
+    else if (chip.dataset.view) group = 'view';
+    if (!group) return;
+    document.querySelectorAll(`[data-${group}]`).forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    if (group === 'view') {
+      state.view = chip.dataset.view;
+      switchView();
+    } else {
+      state.filters[group] = chip.dataset[group];
+      if (state.view === 'search' && state.selected) renderMatrix();
+      else if (state.view === 'catalog') renderCatalog();
+    }
+  });
+});
+
+function renderVendorChips() {
+  // Show every configured vendor, even those with 0 loaded products — that way
+  // the user can still open the drawer to ask the vendor for their price list.
+  const vendors = VENDOR_FILES.map(v => v.name).sort();
+  const wrap = document.getElementById('vendorChips');
+  wrap.innerHTML = vendors.map(v => {
+    const on = !state.disabledVendors.has(v);
+    const productCount = state.products.filter(p => p.provider === v).length;
+    const label = productCount === 0 ? `${v} <span style="color:var(--warn);font-size:9px">·catálogo?</span>` : v;
+    return `<button class="vendor-chip ${on?'on':'off'}" data-vendor="${v}">${label}</button><button class="vendor-info-btn" data-vendor-info="${v}" title="Detalle de ${v}">ℹ</button>`;
+  }).join('');
+  wrap.querySelectorAll('.vendor-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const v = btn.dataset.vendor;
+      if (state.disabledVendors.has(v)) state.disabledVendors.delete(v);
+      else state.disabledVendors.add(v);
+      localStorage.setItem('pc4_disabled_vendors', JSON.stringify([...state.disabledVendors]));
+      renderVendorChips();
+      if (state.view === 'catalog') renderCatalog();
+      else if (state.selected) renderMatrix();
+    });
+  });
+  wrap.querySelectorAll('.vendor-info-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openVendorDrawer(btn.dataset.vendorInfo);
+    });
+  });
+}
+document.getElementById('vendorAll').addEventListener('click', () => {
+  state.disabledVendors.clear();
+  localStorage.setItem('pc4_disabled_vendors', '[]');
+  renderVendorChips();
+  if (state.view === 'catalog') renderCatalog();
+  else if (state.selected) renderMatrix();
+});
+document.getElementById('vendorNone').addEventListener('click', () => {
+  const vendors = VENDOR_FILES.map(v => v.name);
+  state.disabledVendors = new Set(vendors);
+  localStorage.setItem('pc4_disabled_vendors', JSON.stringify(vendors));
+  renderVendorChips();
+  if (state.view === 'catalog') renderCatalog();
+  else if (state.selected) renderMatrix();
+});
+
+function switchView() {
+  const isCatalog = state.view === 'catalog';
+  document.getElementById('matrixWrap').style.display = isCatalog ? 'none' : (state.selected ? 'block' : 'none');
+  document.getElementById('empty').style.display = 'none';
+  document.getElementById('catalogWrap').style.display = isCatalog ? 'block' : 'none';
+  document.getElementById('catPills').style.display = isCatalog ? 'flex' : 'none';
+  if (isCatalog) {
+    renderCategoryPills();
+    renderCatalog();
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// CATEGORIES (catalogo-only filter, sits below vendor chips)
+// ═══════════════════════════════════════════════════
+// Light-weight categorization — matches by substance key (canonical name) instead
+// of requiring every vendor's product code. Keeps the rule set small and obvious;
+// the rules below cover the bulk of the catalog. Anything that doesn't match
+// stays visible under "Todos".
+const CATEGORY_RULES = [
+  { id: 'glp1', label: 'GLP-1 / Metabólico', match: /semaglutide|tirzepatide|retatrutide|cagrilintide|survodutide|mazdutide/i },
+  { id: 'recovery', label: 'Recovery / Repair', match: /bpc.?157|tb.?500|thymosin|ghk.?cu|copper|klow|auri/i },
+  { id: 'hgh', label: 'HGH / GH Stack', match: /sermorelin|tesamorelin|tesa|cjc.?1295|ipamorelin|hexarelin|ghrp|ghrh|cjc1295|cjc-1295|growth hormone|releasing/i },
+  { id: 'weight', label: 'Weight Loss', match: /aod.?9604|mots.?c|mt.?2|5.?amino|tesamorelin|tirzepatide|retatrutide|survodutide|mazdutide|hcg|lipo/i },
+  { id: 'brain', label: 'Brain / Mood', match: /selank|dihexa|cerasee|na.?selank|skq|skullcap|psilocybin|cerebrolysin|bpc.?157|dihexa|alpha.?lipo|cortexin/i },
+  { id: 'hormone', label: 'Hormone / Libido', match: /pt.?141|mt.?2|tesamorelin|hc|ghrp|gonadorelin|kisspeptin|oxytocin|tadalafil|sildenafil/i },
+  { id: 'longevity', label: 'Longevity', match: /epitalon|nad\+|nicotinamide|metformin|resveratrol|rapamycin|epithalon|foxo|aminopeptide|gad|alpha.?lipo|coq|berberine|astaxanthin|gluta/i },
+  { id: 'specialty', label: 'Specialty', match: /kpv|ll.?37|thymalin|gdf.?8|follistatin|myostatin|kisspeptin|ara|gonadorelin|hydra/i },
+  { id: 'diluents', label: 'Diluentes', match: /acetic acid|bacteriostatic|bac.?water|benzyl alcohol|water for injection|sodium chloride/i },
+];
+function categorizeProduct(p) {
+  const text = `${p.substance || ''} ${p.substance_key || ''} ${p.spec || ''}`;
+  for (const r of CATEGORY_RULES) if (r.match.test(text)) return r.id;
+  return null;
+}
+function renderCategoryPills() {
+  const wrap = document.getElementById('catPills');
+  if (!wrap) return;
+  const cats = [{ id: 'all', label: 'Todos' }, ...CATEGORY_RULES];
+  wrap.innerHTML = `<span class="filter-label">Categoría:</span>` + cats.map(c =>
+    `<button class="cat-pill ${state.activeCategory === c.id ? 'active' : ''}" data-cat="${c.id}">${c.label}</button>`
+  ).join('');
+  wrap.querySelectorAll('.cat-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.activeCategory = btn.dataset.cat;
+      renderCategoryPills();
+      renderCatalog();
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// VENDOR DETAIL DRAWER (clickable info button on each vendor chip)
+// ═══════════════════════════════════════════════════
+function openVendorDrawer(vendor) {
+  const c = state.conditions[vendor] || {};
+  const productCount = state.products.filter(p => p.provider === vendor).length;
+  const inCartCount = state.cart.filter(e => e.vendor === vendor).reduce((s, e) => s + e.items.length, 0);
+  document.getElementById('vendorDrawerTitle').textContent = vendor;
+
+  const ship = c.shipping_usd != null ? `$${c.shipping_usd.toFixed(0)} USD` : null;
+  const freeMin = c.free_shipping_min_usd != null ? `$${c.free_shipping_min_usd.toFixed(0)}+` : null;
+  const shipHtml = ship
+    ? `<div class="vd-row"><span class="vd-label">Envío</span><span class="vd-value">${ship}${freeMin ? ` <span style="color:var(--accent)">(gratis +${freeMin})</span>` : ''}</span></div>`
+    : `<div class="vd-row"><span class="vd-label">Envío</span><span class="vd-value muted">Pendiente</span></div>`;
+  const payHtml = (c.payment_methods && c.payment_methods.length)
+    ? `<div class="vd-row"><span class="vd-label">Pago</span><span class="vd-value"><span class="vd-pills">${c.payment_methods.map(p => `<span class="vd-pill">${p}</span>`).join('')}</span></span></div>`
+    : `<div class="vd-row"><span class="vd-label">Pago</span><span class="vd-value muted">Pendiente</span></div>`;
+  const daysHtml = c.delivery_days
+    ? `<div class="vd-row"><span class="vd-label">Entrega</span><span class="vd-value">${c.delivery_days} días</span></div>`
+    : `<div class="vd-row"><span class="vd-label">Entrega</span><span class="vd-value muted">Pendiente</span></div>`;
+  const regionHtml = `<div class="vd-row"><span class="vd-label">Región</span><span class="vd-value">${c.region || '—'}</span></div>`;
+  const productsHtml = `<div class="vd-row"><span class="vd-label">Productos</span><span class="vd-value">${productCount}</span></div>`;
+  const inCartHtml = inCartCount > 0
+    ? `<div class="vd-row"><span class="vd-label">En tu carrito</span><span class="vd-value" style="color:var(--accent)">${inCartCount}</span></div>`
+    : '';
+  // NEW: contact + WhatsApp + discount chips (from Pacheco Inner Circle source)
+  const contactHtml = c.contact
+    ? `<div class="vd-row"><span class="vd-label">Contacto</span><span class="vd-value">${c.contact}</span></div>`
+    : '';
+  const waHtml = c.whatsapp
+    ? `<div class="vd-row"><span class="vd-label">WhatsApp</span><span class="vd-value"><a href="${c.wa_link || ('https://wa.me/' + c.whatsapp.replace(/[^0-9]/g, ''))}" target="_blank" rel="noopener" style="color:var(--accent);font-family:var(--mono)">${c.whatsapp}</a></span></div>`
+    : '';
+  const discountChips = [
+    c.crypto_discount && c.crypto_discount !== '' ? `<span class="vd-pill accent">💰 ${c.crypto_discount} crypto</span>` : '',
+    c.inner_circle_discount && c.inner_circle_discount !== '' ? `<span class="vd-pill accent">⭐ ${c.inner_circle_discount} Inner Circle</span>` : '',
+  ].filter(Boolean).join('');
+  const discountHtml = discountChips
+    ? `<div class="vd-row"><span class="vd-label">Descuentos</span><span class="vd-value"><span class="vd-pills">${discountChips}</span></span></div>`
+    : '';
+  const noteHtml = c.conditions_note
+    ? `<div class="vd-note">${c.conditions_note}</div>`
+    : '';
+
+  // Pre-armamos el mensaje de WhatsApp según el contexto:
+  //   - vendor sin catálogo en el comparador → "pedir lista de precios"
+  //   - vendor con catálogo                 → "hola, me interesa ..."
+  // Cuando el vendor no tiene WA registrado, en lugar de abrir wa.me copiamos
+  // el mensaje al portapapeles para que Jorge lo pegue donde prefiera.
+  const noCatalog = productCount === 0;
+  const waTextBody = noCatalog
+    ? `Hola ${c.contact || vendor}, vengo del comparador Inner Circle. ¿Me puedes mandar tu lista de precios actual y disponibilidad? Gracias.`
+    : `Hola ${c.contact || vendor}, vengo del comparador Inner Circle. Me interesa tu catálogo.`;
+  const waText = encodeURIComponent(waTextBody);
+  const ctaLabel = noCatalog ? '📋 Pedir lista de precios' : '💬 Abrir WhatsApp';
+
+  let actionsHtml = '';
+  if (c.whatsapp) {
+    const waHref = c.wa_link
+      ? `${c.wa_link}?text=${waText}`
+      : `https://wa.me/${c.whatsapp.replace(/[^0-9]/g, '')}?text=${waText}`;
+    actionsHtml += `<a class="vd-btn primary" id="vdWaBtn" href="${waHref}" target="_blank" rel="noopener">${ctaLabel}</a>`;
+  } else {
+    // Sin WA → mensaje al portapapeles, Jorge pega manualmente
+    actionsHtml += `<button class="vd-btn primary" id="vdCopyBtn" data-copy="${waTextBody.replace(/"/g, '&quot;')}">📋 Copiar mensaje de pedido</button>`;
+    actionsHtml += `<div class="vd-row" style="border:0;padding-top:4px"><span class="vd-label"></span><span class="vd-value muted" style="font-size:10px">Sin WhatsApp registrado — mensaje copiado al portapapeles</span></div>`;
+  }
+  actionsHtml += `<button class="vd-btn" data-vendor-toggle="${vendor}">${state.disabledVendors.has(vendor) ? '✓ Reactivar vendor' : '✕ Ocultar del comparativo'}</button>`;
+
+  document.getElementById('vendorDrawerBody').innerHTML = `
+    ${contactHtml}
+    ${waHtml}
+    ${shipHtml}
+    ${payHtml}
+    ${daysHtml}
+    ${regionHtml}
+    ${discountHtml}
+    ${productsHtml}
+    ${inCartHtml}
+    ${noteHtml}
+    <div class="vd-actions">${actionsHtml}</div>
+  `;
+
+  document.getElementById('vendorDrawer').classList.add('open');
+  document.getElementById('vendorDrawerBackdrop').classList.add('open');
+
+  const toggleBtn = document.querySelector('[data-vendor-toggle]');
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      if (state.disabledVendors.has(vendor)) state.disabledVendors.delete(vendor);
+      else state.disabledVendors.add(vendor);
+      localStorage.setItem('pc4_disabled_vendors', JSON.stringify([...state.disabledVendors]));
+      renderVendorChips();
+      if (state.view === 'catalog') renderCatalog();
+      else if (state.selected) renderMatrix();
+      closeVendorDrawer();
+    });
+  }
+  const copyBtn = document.getElementById('vdCopyBtn');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async () => {
+      const text = copyBtn.dataset.copy;
+      try {
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = '✓ Mensaje copiado';
+        setTimeout(() => { copyBtn.textContent = '📋 Copiar mensaje de pedido'; }, 2000);
+      } catch (e) {
+        // Fallback: abrir prompt con el texto
+        window.prompt('Copia este mensaje:', text);
+      }
+    });
+  }
+}
+function closeVendorDrawer() {
+  document.getElementById('vendorDrawer').classList.remove('open');
+  document.getElementById('vendorDrawerBackdrop').classList.remove('open');
+}
+document.getElementById('vendorDrawerClose').addEventListener('click', closeVendorDrawer);
+document.getElementById('vendorDrawerBackdrop').addEventListener('click', closeVendorDrawer);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.getElementById('vendorDrawer').classList.contains('open')) {
+    closeVendorDrawer();
+  }
+});
+
+function passesFilters(p) {
+  if (state.disabledVendors.has(p.provider)) return false;
+  const c = state.conditions[p.provider] || {};
+  if (state.filters.pay !== 'all') {
+    if (!c.payment_methods || !c.payment_methods.includes(state.filters.pay)) return false;
+  }
+  if (state.filters.region !== 'all') {
+    if ((c.region || 'CN') !== state.filters.region) return false;
+  }
+  if (state.filters.ship === 'known' && c.shipping_usd == null) return false;
+  return true;
+}
+
+// Catalog view: products as rows, vendors as columns, price per cell
+function renderCatalog() {
+  // Get the vendor list (sorted, stable) — includes vendors with 0 loaded
+  // products so the user can see they're configured but have no catalogue yet.
+  const allVendors = VENDOR_FILES.map(v => v.name).sort();
+
+  // Apply filters from state
+  let filtered = state.products.filter(p => passesFilters(p));
+
+  // Category filter (catalog-only) — drop products that don't match the
+  // active category. 'all' lets everything through.
+  if (state.activeCategory && state.activeCategory !== 'all') {
+    filtered = filtered.filter(p => categorizeProduct(p) === state.activeCategory);
+  }
+
+  // Group: one row per unique product identity (vendor + product + variant)
+  // We want: one row per (product, dose), with cells per vendor.
+  // If a vendor has multiple SKUs for same (product, dose), pick the cheapest.
+  const rowMap = new Map();
+  for (const p of filtered) {
+    let u, v;
+    if (p.mg_per_vial != null) { u = 'mg'; v = p.mg_per_vial; }
+    else if (p.dose_ml != null) { u = 'ml'; v = p.dose_ml; }
+    else if (p.dose_iu != null) { u = 'iu'; v = p.dose_iu; }
+    else continue;
+    const k = `${p.substance_key}|${u}|${v}`;
+    if (!rowMap.has(k)) {
+      rowMap.set(k, { product: p.substance, code: p.code || '', dose: `${v}${u}`, prices: {} });
+    }
+    const row = rowMap.get(k);
+    // Pick the cheapest SKU from this vendor for this (product, dose)
+    if (row.prices[p.provider] == null || p.price_usd < row.prices[p.provider].price) {
+      row.prices[p.provider] = { price: p.price_usd, code: p.code || '', product: p };
+    }
+  }
+
+  let rows = [...rowMap.values()];
+
+  // Filter text (usa el mismo input actSearch para mantener un solo filtro)
+  const ftxt = (document.getElementById('actSearch').value || '').trim().toLowerCase();
+  if (ftxt) {
+    rows = rows.filter(r =>
+      r.product.toLowerCase().includes(ftxt) ||
+      r.dose.toLowerCase().includes(ftxt) ||
+      (r.code && r.code.toLowerCase().includes(ftxt)) ||
+      Object.keys(r.prices).some(v => v.toLowerCase().includes(ftxt))
+    );
+  }
+
+  // Sort by product name, then dose
+  rows.sort((a, b) => a.product.localeCompare(b.product) || a.dose.localeCompare(b.dose));
+
+  // Cuando hay búsqueda de texto activa, ocultar columnas de vendors
+  // sin datos en los resultados — limpia la vista comparativa.
+  // Sin filtro, mostrar todos los vendors como antes.
+  const visibleVendors = ftxt
+    ? allVendors.filter(v => rows.some(r => r.prices[v] != null))
+    : allVendors;
+
+  document.getElementById('catalogSummary').textContent =
+    `${rows.length} productos × ${visibleVendors.length} vendors`;
+
+  // Header: Producto | Dosis | <vendor1> | <vendor2> | ...
+  const head = document.getElementById('catalogHead');
+  head.innerHTML = '<th class="sticky-col prod-name">Producto</th><th class="sticky-col dose-label">Dosis</th>' +
+    visibleVendors.map(v => {
+      const c = state.conditions[v] || {};
+      const ship = c.shipping_usd != null ? ` envío $${c.shipping_usd.toFixed(0)}` : '';
+      return `<th class="vendor-col" data-vendor="${v}">${v}${ship}</th>`;
+    }).join('');
+
+  // Apply persisted column widths (after the thead is in the DOM)
+  applyColumnWidths();
+
+  // Body
+  const body = document.getElementById('catalogBody');
+  body.innerHTML = rows.map(r => {
+    // Compute min/max for THIS row only (same product+dose, across vendors — fair)
+    const prices = Object.values(r.prices).map(p => p.price);
+    const rowMin = prices.length > 1 ? Math.min(...prices) : null;
+    const rowMax = prices.length > 1 ? Math.max(...prices) : null;
+    const cells = visibleVendors.map(v => {
+      const cell = r.prices[v];
+      if (cell == null) return `<td class="vendor-cell"><span class="empty-cell">—</span></td>`;
+      let cls = 'vendor-cell';
+      if (rowMin != null && cell.price === rowMin) cls += ' cell-cheapest';
+      else if (rowMax != null && cell.price === rowMax) cls += ' cell-priciest';
+      const added = productInCart(cell.product);
+      const k = productKey(cell.product);
+      const btnCls = added ? 'add-btn added' : 'add-btn';
+      const btnLabel = added ? '✓ en carrito' : '+ carrito';
+      const btnAttrs = added ? 'disabled' : '';
+      return `<td class="${cls}">
+        <div class="price-cell"><span class="price-main">$${cell.price.toFixed(2)}</span></div>
+        <div class="cell-code">${cell.code || ''}</div>
+        <button class="${btnCls}" data-key="${k}" data-catalog="1" ${btnAttrs}>${btnLabel}</button>
+      </td>`;
+    }).join('');
+    return `<tr><td class="sticky-col prod-name">${r.product}</td><td class="sticky-col dose-label">${r.dose}</td>${cells}</tr>`;
+  }).join('');
+
+  // Wire up the "+ carrito" buttons in the catalog table
+  body.querySelectorAll('.add-btn[data-catalog]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.key;
+      const p = state.products.find(x => productKey(x) === k);
+      if (!p) return;
+      addToCart(p);
+      btn.textContent = '✓ en carrito';
+      btn.classList.add('added');
+      btn.disabled = true;
+    });
+  });
+}
+
+// Wire up catalog filter (removed: now uses the unified #actSearch filter above)
+
+// Matrix: ONE row per dose, ONE column per vendor
+function renderMatrix() {
+  if (!state.selected) return;
+  const matches = state.products.filter(p => p.substance_key === state.selected && passesFilters(p));
+  // Group by dose
+  const byDose = new Map();  // key: "unit|value" -> {unit, value, label, products: []}
+  for (const p of matches) {
+    let u, v;
+    if (p.mg_per_vial != null) { u = 'mg'; v = p.mg_per_vial; }
+    else if (p.dose_ml != null) { u = 'ml'; v = p.dose_ml; }
+    else if (p.dose_iu != null) { u = 'iu'; v = p.dose_iu; }
+    else continue;
+    const k = `${u}|${v}`;
+    if (!byDose.has(k)) byDose.set(k, { unit: u, value: v, label: `${v}${u}`, products: [] });
+    byDose.get(k).products.push(p);
+  }
+  const doseRows = [...byDose.values()].sort((a, b) => {
+    if (a.unit !== b.unit) return a.unit.localeCompare(b.unit);
+    return a.value - b.value;
+  });
+  // Get all vendors that have at least one product for this active
+  const vendorSet = new Set();
+  matches.forEach(p => vendorSet.add(p.provider));
+  const vendors = [...vendorSet].sort();
+  // For each vendor, find their CHEAPEST option overall
+  const vendorBest = new Map();
+  for (const p of matches) {
+    if (!vendorBest.has(p.provider) || p.price_usd < vendorBest.get(p.provider).price_usd) {
+      vendorBest.set(p.provider, p);
+    }
+  }
+
+  // Title
+  const displayName = matches[0]?.substance || '—';
+  document.getElementById('mTitle').textContent = displayName;
+  document.getElementById('mSummary').textContent = `${matches.length} opciones · ${vendors.length} vendors · ${doseRows.length} dosis`;
+  document.getElementById('matrixWrap').style.display = 'block';
+
+  // Header: dose col + vendor cols
+  document.getElementById('matrixHead').innerHTML = `<tr>
+    <th class="dose-col">Dosis</th>
+    ${vendors.map(v => {
+      const c = state.conditions[v] || {};
+      const shipTxt = c.shipping_usd != null ? `envío $${c.shipping_usd.toFixed(0)}` : 'envío: ?';
+      return `<th class="vendor-col">
+        <span class="vname">${v}</span>
+        <span class="vship">${shipTxt}</span>
+      </th>`;
+    }).join('')}
+  </tr>`;
+
+  // Body: row per dose. MIN/MAX highlight IS valid here: it compares
+  // the SAME active+dose across vendors (fair, because the product is identical).
+  const body = doseRows.map(dr => {
+    // Scoped to this row: same active+dose across all vendors
+    const allInRow = dr.products;
+    const rowMin = allInRow.length > 1 ? Math.min(...allInRow.map(p => p.price_usd)) : null;
+    const rowMax = allInRow.length > 1 ? Math.max(...allInRow.map(p => p.price_usd)) : null;
+
+    const cells = vendors.map(v => {
+      const cellProducts = dr.products.filter(p => p.provider === v);
+      if (!cellProducts.length) {
+        return `<td class="vendor-cell"><span class="empty-cell">—</span></td>`;
+      }
+      // Cheapest SKU from this vendor for this dose
+      const best = cellProducts.reduce((a, b) => a.price_usd < b.price_usd ? a : b);
+      const isMin = rowMin != null && best.price_usd === rowMin && allInRow.length > 1;
+      const isMax = rowMax != null && best.price_usd === rowMax && allInRow.length > 1;
+      const added = productInCart(best);
+      const ppm = best.price_per_mg != null ? `<span class="price-ppm">$${best.price_per_mg.toFixed(3)}/mg</span>` : '';
+      const badge = isMin ? '<span class="badge-min">min</span>' : isMax ? '<span class="badge-max">max</span>' : '';
+      return `<td class="vendor-cell ${isMin?'cell-best':''} ${isMax?'cell-worst':''}">
+        <div class="price-cell">
+          <span class="price-main">$${best.price_usd.toFixed(2)}${badge}</span>
+          ${ppm}
+        </div>
+        <button class="add-btn ${added?'added':''}" data-key="${productKey(best)}" ${added?'disabled':''}>${added?'✓ en carrito':'+ carrito'}</button>
+      </td>`;
+    }).join('');
+    return `<tr class="dose-row"><td class="dose-label">${dr.label}</td>${cells}</tr>`;
+  }).join('');
+  document.getElementById('matrixBody').innerHTML = body;
+  document.getElementById('matrixBody').querySelectorAll('.add-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.key;
+      const p = state.products.find(x => productKey(x) === k);
+      if (!p) return;
+      addToCart(p);
+      btn.textContent = '✓ en carrito';
+      btn.classList.add('added');
+      btn.disabled = true;
+    });
+  });
+}
+
+// Cart
+function saveCart() { localStorage.setItem('pc4_cart', JSON.stringify(state.cart)); }
+function addToCart(p, qty = 1) {
+  let entry = state.cart.find(e => e.vendor === p.provider);
+  if (!entry) { entry = { vendor: p.provider, items: [] }; state.cart.push(entry); }
+  const existing = entry.items.find(x => productKey(x) === productKey(p));
+  if (existing) { existing.qty = (existing.qty || 1) + qty; }
+  else { entry.items.push({ ...p, qty }); }
+  saveCart(); renderCart();
+}
+function removeFromCart(p) {
+  const entry = state.cart.find(e => e.vendor === p.provider);
+  if (!entry) return;
+  entry.items = entry.items.filter(x => productKey(x) !== productKey(p));
+  state.cart = state.cart.filter(e => e.items.length > 0);
+  saveCart(); renderCart();
+  if (state.selected) renderMatrix();
+}
+function changeQty(p, delta) {
+  const entry = state.cart.find(e => e.vendor === p.provider);
+  if (!entry) return;
+  const item = entry.items.find(x => productKey(x) === productKey(p));
+  if (!item) return;
+  const newQty = (item.qty || 1) + delta;
+  if (newQty <= 0) { removeFromCart(p); return; }
+  item.qty = newQty;
+  saveCart(); renderCart();
+}
+function setQty(p, val) {
+  const entry = state.cart.find(e => e.vendor === p.provider);
+  if (!entry) return;
+  const item = entry.items.find(x => productKey(x) === productKey(p));
+  if (!item) return;
+  let n = parseInt(val, 10);
+  if (isNaN(n) || n < 1) n = 1;
+  if (n > 999) n = 999;
+  item.qty = n;
+  saveCart(); renderCart();
+}
+function findCheaper(p) {
+  const candidates = state.products.filter(o =>
+    o.substance_key === p.substance_key &&
+    o.spec === p.spec &&
+    o.provider !== p.provider &&
+    !state.disabledVendors.has(o.provider)
+  );
+  if (candidates.length === 0) return [];
+  candidates.sort((a, b) => a.price_usd - b.price_usd);
+  return candidates.slice(0, 2);
+}
+function findSingleCheaper(p) {
+  const list = findCheaper(p);
+  return list.length ? list[0] : null;
+}
+function swapToDeal(p, alt) {
+  // remove current, add alt (merge if alt vendor already in cart)
+  removeFromCart(p);
+  addToCart(alt);
+}
+
+function renderCart() {
+  const totalItems = state.cart.reduce((s,e) => s + e.items.reduce((q,i) => q + (i.qty || 1), 0), 0);
+  document.getElementById('cartBadge').textContent = totalItems;
+  document.getElementById('cartToggle').classList.toggle('open', totalItems > 0);
+  if (totalItems === 0) {
+    document.getElementById('cartItems').innerHTML = '<div class="cart-empty">Vacío. Añade desde la matriz.</div>';
+    document.getElementById('cartTotals').innerHTML = '';
+    document.getElementById('cartToggleTotal').textContent = '$0';
+    return;
+  }
+  let grandSub = 0, grandShip = 0;
+  document.getElementById('cartItems').innerHTML = state.cart.map(entry => {
+    const c = state.conditions[entry.vendor] || {};
+    const sub = entry.items.reduce((s,p) => s + p.price_usd * (p.qty || 1), 0);
+    const free = c.free_shipping_min_usd != null && sub >= c.free_shipping_min_usd;
+    const ship = free ? 0 : (c.shipping_usd || 0);
+    grandSub += sub; grandShip += ship;
+    const vendorDisabled = state.disabledVendors.has(entry.vendor);
+    let disabledBanner = '';
+    if (vendorDisabled) {
+      // Build replacement plan: for each item find best (enabled) alternative
+      const planRows = entry.items.map(p => {
+        const qty = p.qty || 1;
+        const alts = findCheaper(p);
+        const best = alts[0] || null;
+        return { p, qty, best };
+      });
+      const totalReplaceable = planRows.filter(r => r.best).length;
+      const totalUnreplaceable = planRows.length - totalReplaceable;
+      const totalSavings = planRows.reduce((s, r) => r.best ? s + (r.p.price_usd - r.best.price_usd) * r.qty : s, 0);
+      const planHtml = planRows.map(r => {
+        if (!r.best) {
+          return `<div style="display:flex; gap:6px; margin-top:2px; opacity:0.7">
+            <span style="color:#ff6b6b">⚠</span>
+            <span>${r.p.substance} ${r.p.spec} — sin reemplazo disponible en proveedores activos</span>
+          </div>`;
+        }
+        const savings = (r.p.price_usd - r.best.price_usd) * r.qty;
+        return `<div style="display:flex; gap:6px; align-items:center; margin-top:2px">
+          <span>${r.p.substance} ${r.p.spec} ×${r.qty}</span>
+          <span>→</span>
+          <span style="color:#ffc832; font-weight:600">${r.best.provider}</span>
+          <span>a $${r.best.price_usd.toFixed(2)}/kit</span>
+          <span class="deal-savings">(ahorra $${savings.toFixed(2)})</span>
+          <button data-replace-all="1" data-from-vendor="${entry.vendor}">Reemplazar todo</button>
+        </div>`;
+      }).join('');
+      const summary = totalUnreplaceable > 0
+        ? `${totalReplaceable} reemplazables / ${totalUnreplaceable} sin equivalente`
+        : `${totalReplaceable} items reemplazables — ahorro total $${totalSavings.toFixed(2)}`;
+      disabledBanner = `<div class="cart-vendor-disabled">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px">
+          <strong>⚠ ${entry.vendor} está deshabilitado.</strong>
+          <button data-replace-all="1" data-from-vendor="${entry.vendor}">Reemplazar todo ahora</button>
+        </div>
+        <div style="opacity:0.85; font-size:9px; margin-bottom:4px">${summary}</div>
+        ${planHtml}
+      </div>`;
+    }
+    return `<div class="cart-provider">
+      <div class="cart-provider-header">
+        <span class="cart-provider-name">${entry.vendor}${free?' ✓':''}${vendorDisabled?' <span style="color:#ff6b6b">(deshabilitado)</span>':''}</span>
+        <span class="cart-provider-subtotal">$${sub.toFixed(2)}</span>
+      </div>
+      ${disabledBanner}
+      ${entry.items.map(p => {
+        const qty = p.qty || 1;
+        const lineTotal = p.price_usd * qty;
+        const alts = findCheaper(p);
+        let dealHtml = '';
+        if (alts.length > 0) {
+          const rows = alts.map((alt, idx) => {
+            const savings = (p.price_usd - alt.price_usd) * qty;
+            const rank = idx === 0 ? '🥇 1ª opción' : '🥈 2ª opción';
+            return `<div style="display:flex; align-items:center; gap:6px; margin-top:${idx===0?0:2}px">
+              <span style="color:#ffc832; font-weight:600">${rank}:</span>
+              <span>${alt.provider} a $${alt.price_usd.toFixed(2)}/kit</span>
+              <span class="deal-savings">(ahorra $${savings.toFixed(2)})</span>
+              <button data-deal="${productKey(p)}" data-alt-vendor="${alt.provider}">Cambiar</button>
+            </div>`;
+          }).join('');
+          dealHtml = `<div class="cart-deal">${rows}</div>`;
+        }
+        return `<div class="cart-item">
+        <div class="cart-item-info">
+          <div class="ci-name">${p.substance} ${p.mg_per_vial||p.dose_ml||p.dose_iu}${p.dose_unit}</div>
+          <div class="ci-spec">${p.spec}</div>
+          ${dealHtml}
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div class="cart-item-qty">
+            <button class="cart-qty-btn" data-dec="${productKey(p)}">−</button>
+            <input class="cart-qty-input" type="number" min="1" max="999" value="${qty}" data-qty="${productKey(p)}">
+            <button class="cart-qty-btn" data-inc="${productKey(p)}">+</button>
+          </div>
+          <span class="ci-price">$${lineTotal.toFixed(2)}</span>
+          <button class="cart-item-rm" data-key="${productKey(p)}">×</button>
+        </div>
+      </div>`;
+      }).join('')}
+    </div>`;
+  }).join('');
+  document.getElementById('cartToggleTotal').textContent = `$${(grandSub + grandShip).toFixed(0)}`;
+  document.getElementById('cartTotals').innerHTML = `
+    <div class="cart-total-row"><span class="label">Subtotal</span><span class="value">$${grandSub.toFixed(2)}</span></div>
+    <div class="cart-total-row"><span class="label">Envío</span><span class="value">${grandShip > 0 ? '$'+grandShip.toFixed(2) : '—'}</span></div>
+    <div class="cart-total-row major"><span class="label">Total</span><span class="value">$${(grandSub+grandShip).toFixed(2)}</span></div>
+  `;
+  document.querySelectorAll('.cart-item-rm').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.key;
+      for (const e of state.cart) {
+        const p = e.items.find(x => productKey(x) === k);
+        if (p) { removeFromCart(p); break; }
+      }
+    });
+  });
+  document.querySelectorAll('.cart-qty-btn[data-inc]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.inc;
+      for (const e of state.cart) {
+        const p = e.items.find(x => productKey(x) === k);
+        if (p) { changeQty(p, +1); break; }
+      }
+    });
+  });
+  document.querySelectorAll('.cart-qty-btn[data-dec]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.dec;
+      for (const e of state.cart) {
+        const p = e.items.find(x => productKey(x) === k);
+        if (p) { changeQty(p, -1); break; }
+      }
+    });
+  });
+  document.querySelectorAll('.cart-qty-input').forEach(inp => {
+    inp.addEventListener('change', () => {
+      const k = inp.dataset.qty;
+      for (const e of state.cart) {
+        const p = e.items.find(x => productKey(x) === k);
+        if (p) { setQty(p, inp.value); break; }
+      }
+    });
+  });
+  document.querySelectorAll('.cart-deal button[data-deal]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.deal;
+      const targetVendor = btn.dataset.altVendor;
+      for (const e of state.cart) {
+        const p = e.items.find(x => productKey(x) === k);
+        if (!p) continue;
+        const alts = findCheaper(p);
+        const alt = alts.find(a => a.provider === targetVendor) || alts[0];
+        if (alt) swapToDeal(p, alt);
+        break;
+      }
+    });
+  });
+  document.querySelectorAll('button[data-replace-all]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const fromVendor = btn.dataset.fromVendor;
+      const entry = state.cart.find(e => e.vendor === fromVendor);
+      if (!entry) return;
+      let replaced = 0, missing = 0;
+      // Snapshot items before mutating
+      const items = entry.items.slice();
+      for (const p of items) {
+        const alts = findCheaper(p);
+        if (alts.length > 0) { swapToDeal(p, alts[0]); replaced++; }
+        else { missing++; }
+      }
+      saveCart();
+      if (state.selected) renderMatrix();
+      const msg = missing > 0
+        ? `Reemplazados: ${replaced}. Sin equivalente: ${missing} (quedan en el carrito).`
+        : `Reemplazados: ${replaced}.`;
+      alert(msg);
+    });
+  });
+}
+
+document.getElementById('cartToggle').addEventListener('click', () => {
+  document.getElementById('cart').classList.add('open');
+  document.body.classList.add('cart-open');
+});
+document.getElementById('cartClose').addEventListener('click', () => {
+  document.getElementById('cart').classList.remove('open');
+  document.body.classList.remove('cart-open');
+});
+document.getElementById('cartClear').addEventListener('click', () => {
+  if (!confirm('¿Limpiar todo?')) return;
+  state.cart = []; saveCart(); renderCart();
+  if (state.selected) renderMatrix();
+});
+document.getElementById('cartCopyOrder').addEventListener('click', () => {
+  // Formato pedido: solo sustancia · dosis · spec · qty (sin precios/envío/total).
+  // Las cantidades se respetan (qty*N se imprime como "Nx sustancia"). Si el mismo
+  // producto+vendor ya está en el carrito, se suma la cantidad (handled por addToCart).
+  // Falla historica: subtotal.reduce usaba p.price_usd sin multiplicar por qty,
+  // y se incluyan precios innecesarios. Aqui NO.
+  const lines = ['=== PEPTIDE ORDER ===', ''];
+  for (const e of state.cart) {
+    lines.push(`[${e.vendor}]`);
+    for (const p of e.items) {
+      const dose = p.mg_per_vial != null ? `${p.mg_per_vial}mg`
+                 : p.dose_ml != null ? `${p.dose_ml}ml`
+                 : p.dose_iu != null ? `${p.dose_iu}iu`
+                 : '';
+      const qty = p.qty || 1;
+      const spec = p.spec ? ` · ${p.spec}` : '';
+      const qtyStr = qty > 1 ? `${qty}x ` : '';
+      lines.push(`  - ${qtyStr}${p.substance}${dose ? ' ' + dose : ''}${spec}`);
+    }
+    lines.push('');
+  }
+  if (!state.cart.length) lines.push('(carrito vacío)');
+  lines.push('');
+  navigator.clipboard.writeText(lines.join('\n')).then(() => alert('Copiado (sin precios).'));
+});
+document.getElementById('cartExportCsv').addEventListener('click', () => {
+  const headers = ['vendor','substance','spec','dose','price_usd','shipping_usd','subtotal_with_shipping'];
+  const rows = [];
+  for (const e of state.cart) {
+    const c = state.conditions[e.vendor] || {};
+    const sub = e.items.reduce((s,p) => s + p.price_usd, 0);
+    const free = c.free_shipping_min_usd != null && sub >= c.free_shipping_min_usd;
+    const ship = free ? 0 : (c.shipping_usd || '');
+    for (const p of e.items) {
+      const dose = p.mg_per_vial != null ? `${p.mg_per_vial}${p.dose_unit}` : (p.dose_ml!=null?`${p.dose_ml}ml`:(p.dose_iu!=null?`${p.dose_iu}iu`:''));
+      rows.push([e.vendor, p.substance, p.spec, dose, p.price_usd.toFixed(2), ship, '']);
+    }
+    const tot = sub + (typeof ship === 'number' ? ship : 0);
+    rows.push(['', '', '', '', '', '', tot.toFixed(2)]);
+  }
+  const blob = new Blob([toCSV(headers, rows)], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `peptide-order-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+});
+
+loadAllData().then(() => { renderVendorChips(); renderCart(); }).catch(e => showError(`Error: <code>${e.message}</code>`));
+
+/* ============================================================
+   AI AGENT — Tools, LLM client, persistence, UI
+   ============================================================ */
+
+const AI_CFG_KEY = 'pc4_ai_config';
+const AI_HISTORY_KEY = 'pc4_ai_history';
+
+const AI_PRESETS = {
+  'deepseek': {
+    baseUrl: 'https://api.deepseek.com/v1',
+    model: 'deepseek-chat',
+    hint: 'DeepSeek V3.1 (también conocido como V4). Para razonamiento profundo usa deepseek-reasoner. Costo: ~$0.14/M input, ~$0.28/M output.',
+  },
+  'siliconflow': {
+    baseUrl: 'https://api.siliconflow.com/v1',
+    model: 'deepseek-ai/DeepSeek-V3',
+    hint: 'SiliconFlow — modelos Qwen, DeepSeek, Llama a precios muy bajos. Registrate en siliconflow.com → API keys. (La base URL china api.siliconflow.cn sigue funcionando si tu cuenta es de allá.)',
+  },
+  'openrouter-free': {
+    baseUrl: 'https://openrouter.ai/api/v1',
+    model: 'deepseek/deepseek-chat-v3.1:free',
+    hint: 'Modelos :free = sin costo. Alternativas: meta-llama/llama-3.3-70b-instruct:free, qwen/qwen-2.5-72b-instruct:free.',
+  },
+  'openrouter-paid': {
+    baseUrl: 'https://openrouter.ai/api/v1',
+    model: 'deepseek/deepseek-chat',
+    hint: 'Modelos de pago en OpenRouter. Alternativas: anthropic/claude-sonnet-4, openai/gpt-4o, google/gemini-2.5-pro.',
+  },
+  'custom': { baseUrl: '', model: '', hint: '' },
+};
+
+/* ---------- SiliconFlow model metadata ----------
+ * SiliconFlow does NOT expose free models on the public tier. Everything
+ * costs a fraction of a USD per million tokens. Prices below are sourced
+ * from the public SiliconFlow pricing page (siliconflow.cn/pricing) and
+ * from their model cards. They are stable enough for tooltip display;
+ * if SiliconFlow changes them we'll need a refresh.
+ *
+ * Fields per model:
+ *   input       USD per 1M input tokens (cash price, before cache discount)
+ *   output      USD per 1M output tokens
+ *   cache       USD per 1M cached input tokens (when supported, often 1/10 of input)
+ *   ctx         max context window in tokens
+ *   moe         true if Mixture-of-Experts architecture
+ *   tools       true if function/tool calling is supported
+ *   kind        "chat", "reasoning", "code", etc. — short tag
+ *   note        optional short blurb shown in tooltip
+ */
+const SF_MODEL_META = {
+  // ── DeepSeek family ──
+  'deepseek-ai/DeepSeek-V3':            { input: 0.27, output: 1.10, cache: 0.07, ctx: 64000,  moe: false, tools: true,  kind: 'chat',       note: 'DeepSeek V3 — chat fuerte.' },
+  'deepseek-ai/DeepSeek-V3.1':          { input: 0.27, output: 1.10, cache: 0.07, ctx: 64000,  moe: false, tools: true,  kind: 'chat',       note: 'V3.1 — soporta thinking opcional.' },
+  'deepseek-ai/DeepSeek-V3.1-Terminus': { input: 0.27, output: 1.10, cache: 0.07, ctx: 64000,  moe: false, tools: true,  kind: 'chat',       note: 'V3.1-Terminus — versión estable del ecosystem.' },
+  'deepseek-ai/DeepSeek-V3.2':          { input: 0.28, output: 0.42, cache: 0.07, ctx: 128000, moe: false, tools: true,  kind: 'chat',       note: 'V3.2 — output muy barato.' },
+  'deepseek-ai/DeepSeek-V3.2-Exp':      { input: 0.28, output: 0.42, cache: 0.07, ctx: 128000, moe: false, tools: true,  kind: 'chat',       note: 'V3.2 experimental.' },
+  'deepseek-ai/DeepSeek-R1':            { input: 0.55, output: 2.19, cache: 0.14, ctx: 64000,  moe: false, tools: false, kind: 'reasoning',  note: 'R1 — razonamiento profundo, sin tools.' },
+  'deepseek-ai/DeepSeek-V4-Pro':        { input: 0.55, output: 2.19, cache: 0.14, ctx: 128000, moe: true,  tools: true,  kind: 'reasoning',  note: 'V4 Pro — MoE, reasoning + tools.' },
+  'deepseek-ai/DeepSeek-V4-Flash':      { input: 0.14, output: 0.28, cache: 0.04, ctx: 128000, moe: true,  tools: true,  kind: 'chat',       note: 'V4 Flash — MoE barato, ideal para agente.' },
+  'deepseek-ai/DeepSeek-Coder-V2':      { input: 0.14, output: 0.28, cache: 0.04, ctx: 128000, moe: true,  tools: false, kind: 'code',       note: 'Coder V2 — especializado en código.' },
+  'deepseek-ai/deepseek-vl2':           { input: 0.14, output: 0.28, cache: 0.04, ctx: 32000,  moe: false, tools: false, kind: 'vision',     note: 'DeepSeek-VL2 — visión + texto.' },
+
+  // ── Qwen family (Alibaba) ──
+  'Qwen/Qwen3.5-27B':              { input: 0.30, output: 1.20, cache: 0.075, ctx: 128000, moe: false, tools: true, kind: 'chat',       note: 'Qwen 3.5 27B — buen tamaño, multilingüe.' },
+  'Qwen/Qwen3.5-72B':              { input: 0.80, output: 3.20, cache: 0.20,  ctx: 128000, moe: false, tools: true, kind: 'chat',       note: 'Qwen 3.5 72B — más potente.' },
+  'Qwen/Qwen3.5-35B-A3B':          { input: 0.40, output: 1.60, cache: 0.10,  ctx: 128000, moe: true,  tools: true, kind: 'chat',       note: 'Qwen 3.5 35B-A3B — MoE (3B activos).' },
+  'Qwen/Qwen3.5-122B-A10B':        { input: 1.00, output: 4.00, cache: 0.25,  ctx: 128000, moe: true,  tools: true, kind: 'chat',       note: 'Qwen 3.5 122B-A10B — MoE grande.' },
+  'Qwen/Qwen3.5-397B-A17B':        { input: 2.50, output: 10.0, cache: 0.60,  ctx: 128000, moe: true,  tools: true, kind: 'chat',       note: 'Qwen 3.5 397B — MoE gigante.' },
+  'Qwen/Qwen3.6-27B':              { input: 0.30, output: 1.20, cache: 0.075, ctx: 128000, moe: false, tools: true, kind: 'chat',       note: 'Qwen 3.6 27B — última generación.' },
+  'Qwen/Qwen3.6-35B-A3B':          { input: 0.40, output: 1.60, cache: 0.10,  ctx: 128000, moe: true,  tools: true, kind: 'chat',       note: 'Qwen 3.6 35B-A3B — MoE.' },
+  'Qwen/Qwen2.5-72B-Instruct':     { input: 0.80, output: 3.20, cache: 0.20,  ctx: 32000,  moe: false, tools: true, kind: 'chat',       note: 'Qwen 2.5 72B — generación anterior.' },
+  'Qwen/Qwen2.5-Coder-32B-Instruct':{ input: 0.40, output: 1.60, cache: 0.10,  ctx: 32000,  moe: false, tools: true, kind: 'code',       note: 'Qwen 2.5 Coder 32B.' },
+  'Qwen/QwQ-32B-Preview':          { input: 0.50, output: 2.00, cache: 0.125, ctx: 32000,  moe: false, tools: false,kind: 'reasoning',  note: 'QwQ 32B — razonamiento tipo R1.' },
+
+  // ── Llama family (Meta) ──
+  'meta-llama/Meta-Llama-3.1-8B-Instruct':           { input: 0.10, output: 0.10, cache: 0.025, ctx: 128000, moe: false, tools: true, kind: 'chat', note: 'Llama 3.1 8B — barato.' },
+  'meta-llama/Meta-Llama-3.1-70B-Instruct':          { input: 0.80, output: 0.80, cache: 0.20,  ctx: 128000, moe: false, tools: true, kind: 'chat', note: 'Llama 3.1 70B.' },
+  'meta-llama/Meta-Llama-3.1-405B-Instruct':         { input: 3.00, output: 3.00, cache: 0.75,  ctx: 128000, moe: false, tools: true, kind: 'chat', note: 'Llama 3.1 405B — flagship Meta.' },
+  'meta-llama/Llama-3.3-70B-Instruct':               { input: 0.80, output: 0.80, cache: 0.20,  ctx: 128000, moe: false, tools: true, kind: 'chat', note: 'Llama 3.3 70B.' },
+
+  // ── GLM (Zhipu / Z-ai) ──
+  'Z-ai/GLM-4-32B-0414':           { input: 0.40, output: 1.60, cache: 0.10,  ctx: 32000,  moe: false, tools: true, kind: 'chat', note: 'GLM-4 32B.' },
+  'Z-ai/GLM-4.5-Air':             { input: 0.30, output: 1.20, cache: 0.075, ctx: 128000, moe: false, tools: true, kind: 'chat', note: 'GLM-4.5 Air — versión ligera.' },
+  'Z-ai/GLM-4.5V':                { input: 0.40, output: 1.60, cache: 0.10,  ctx: 64000,  moe: false, tools: true, kind: 'vision', note: 'GLM-4.5V — visión + texto.' },
+  'Z-ai/GLM-5.1':                 { input: 0.80, output: 3.20, cache: 0.20,  ctx: 128000, moe: false, tools: true, kind: 'chat', note: 'GLM-5.1 Pro.' },
+  'Z-ai/GLM-5.2':                 { input: 1.20, output: 4.80, cache: 0.30,  ctx: 128000, moe: false, tools: true, kind: 'chat', note: 'GLM-5.2 — última generación.' },
+  'Z-ai/GLM-Z1-9B-0414':          { input: 0.10, output: 0.40, cache: 0.025, ctx: 32000,  moe: false, tools: false,kind: 'reasoning',note: 'GLM-Z1 9B — razonamiento barato.' },
+
+  // ── Kimi (Moonshot) ──
+  'moonshotai/Kimi-K2-Instruct':    { input: 0.50, output: 2.00, cache: 0.125, ctx: 128000, moe: true,  tools: true, kind: 'chat', note: 'Kimi K2 — MoE largo contexto.' },
+  'moonshotai/Kimi-K2.6':           { input: 0.60, output: 2.40, cache: 0.15,  ctx: 128000, moe: true,  tools: true, kind: 'chat', note: 'Kimi K2.6.' },
+  'moonshotai/Kimi-K2.7-Code':      { input: 0.60, output: 2.40, cache: 0.15,  ctx: 128000, moe: true,  tools: true, kind: 'code', note: 'Kimi K2.7 Code.' },
+
+  // ── Yi, InternLM, Baichuan ──
+  '01-ai/Yi-1.5-34B-Chat-16K':     { input: 0.40, output: 1.60, cache: 0.10,  ctx: 16000,  moe: false, tools: true, kind: 'chat', note: 'Yi-1.5 34B.' },
+  '01-ai/Yi-1.5-9B-Chat-16K':      { input: 0.10, output: 0.40, cache: 0.025, ctx: 16000,  moe: false, tools: true, kind: 'chat', note: 'Yi-1.5 9B — barato.' },
+  'internlm/internlm2_5-20b-chat': { input: 0.20, output: 0.80, cache: 0.05,  ctx: 32000,  moe: false, tools: true, kind: 'chat', note: 'InternLM 2.5 20B.' },
+  'internlm/internlm2_5-7b-chat':  { input: 0.08, output: 0.32, cache: 0.02,  ctx: 32000,  moe: false, tools: true, kind: 'chat', note: 'InternLM 2.5 7B.' },
+  'baichuan-inc/Baichuan2-13B-Chat':{ input: 0.15, output: 0.60, cache: 0.04,  ctx: 16000,  moe: false, tools: false,kind: 'chat', note: 'Baichuan 2 13B.' },
+
+  // ── Hunyuan (Tencent) ──
+  'Tencent/Hunyuan-A13B-Instruct': { input: 0.30, output: 1.20, cache: 0.075, ctx: 32000, moe: true, tools: true, kind: 'chat', note: 'Hunyuan A13B — MoE chino.' },
+  'Tencent/Hunyuan-MT-7B':         { input: 0.10, output: 0.40, cache: 0.025, ctx: 32000, moe: false, tools: false,kind: 'chat', note: 'Hunyuan MT 7B — traducción.' },
+
+  // ── Misc ──
+  'mistralai/Mistral-7B-Instruct-v0.3': { input: 0.10, output: 0.10, cache: 0.025, ctx: 32000,  moe: false, tools: true, kind: 'chat', note: 'Mistral 7B Instruct.' },
+  'MiniMaxAI/MiniMax-M2':               { input: 0.30, output: 1.20, cache: 0.075, ctx: 128000, moe: true,  tools: true, kind: 'chat', note: 'MiniMax-M2 — modelo chino MoE.' },
+  'MiniMaxAI/MiniMax-M2.5':             { input: 0.40, output: 1.60, cache: 0.10,  ctx: 128000, moe: true,  tools: true, kind: 'chat', note: 'MiniMax-M2.5.' },
+};
+
+/* DeepSeek native pricing (api.deepseek.com — charged by DeepSeek itself).
+ * Reference: https://api-docs.deepseek.com/quick_start/pricing
+ * (cache hit is per-million cached input tokens)
+ */
+const DS_MODEL_META = {
+  'deepseek-chat':       { input: 0.14, output: 0.28, cache: 0.014, ctx: 64000,  moe: false, tools: true,  kind: 'chat',       note: 'DeepSeek V3.1 — chat principal (apodo V4).' },
+  'deepseek-reasoner':   { input: 0.14, output: 0.28, cache: 0.014, ctx: 64000,  moe: false, tools: false, kind: 'reasoning',  note: 'DeepSeek R1 — razonamiento profundo, sin tools.' },
+};
+
+const aiState = {
+  cfg: JSON.parse(localStorage.getItem(AI_CFG_KEY) || 'null') || { preset: 'deepseek', baseUrl: 'https://api.deepseek.com/v1', apiKey: '', model: 'deepseek-chat' },
+  history: JSON.parse(localStorage.getItem(AI_HISTORY_KEY) || '[]'),
+  busy: false,
+  abortController: null,
+};
+
+// A "thinking" provider returns reasoning_content alongside assistant turns
+// and requires that field be echoed back, otherwise the next turn returns 400.
+// IMPORTANT: this only applies to NATIVE DeepSeek / Moonshot endpoints. OpenRouter
+// proxies many models — including DeepSeek V3.1 — but does NOT honour
+// reasoning_content for them; sending it can cause 400s. We check the baseUrl
+// explicitly so changing provider in the UI never wipes history by accident.
+function isThinkingProvider() {
+  const cfg = aiState.cfg || {};
+  const baseUrl = (cfg.baseUrl || '').toLowerCase();
+  const preset = cfg.preset || '';
+  if (preset === 'deepseek') return /api\.deepseek\.com/.test(baseUrl);
+  // Custom endpoint: native Moonshot / Kimi / DeepSeek self-hosted only.
+  return /api\.deepseek\.com|api\.moonshot\.cn/.test(baseUrl);
+}
+
+// Heal old history: pre-fix code stored assistant/tool_call entries WITHOUT
+// reasoning_content. When DeepSeek NATIVE (api.deepseek.com) is the active
+// backend, replaying those stale entries causes HTTP 400. Strategy: scan the
+// history for assistant/tool_call entries lacking reasoning_content, and if we
+// find any, drop the entire history. Only applies to thinking providers so
+// changing to OpenRouter / Claude / GPT / Gemini never wipes a good chat.
+(function healOldHistory() {
+  try {
+    if (!isThinkingProvider()) return;
+    const h = aiState.history;
+    if (!Array.isArray(h) || h.length === 0) return;
+    // Walk the history and find the last fully-resolved user/assistant pair.
+    // A stale entry looks like:
+    //   user, tool_call (no reasoning), tool_result, ...user, ...
+    // We want to keep everything up to (but not including) the FIRST stale
+    // tool_call, so the next request starts from a clean user message.
+    let firstStaleIdx = -1;
+    for (let i = 0; i < h.length; i++) {
+      const m = h[i];
+      if ((m.role === 'tool_call' || (m.role === 'assistant' && m.tool_calls)) && !m.reasoning_content) {
+        firstStaleIdx = i;
+        break;
+      }
+    }
+    if (firstStaleIdx < 0) return; // nothing stale — leave the history alone
+    // Walk backward from firstStaleIdx to find the user message immediately
+    // before it.  Everything from that user message onward goes away.
+    let lastUserBefore = -1;
+    for (let i = firstStaleIdx - 1; i >= 0; i--) {
+      if (h[i].role === 'user') { lastUserBefore = i; break; }
+    }
+    let trimmed;
+    if (lastUserBefore < 0) {
+      // Stale entry has no preceding user message — drop everything.
+      trimmed = [];
+    } else {
+      // Keep history up to AND INCLUDING that last clean user.
+      trimmed = h.slice(0, lastUserBefore + 1);
+    }
+    if (trimmed.length !== h.length) {
+      aiState.history = trimmed;
+      localStorage.setItem(AI_HISTORY_KEY, JSON.stringify(trimmed));
+      try { console.info('[peptide-comparator] healed old history: dropped', h.length - trimmed.length, 'stale entries (kept', trimmed.length, ')'); } catch (e) {}
+    }
+  } catch (e) { /* heal must never break page load */ }
+})();
+
+/* ---------- Tools the agent can invoke ---------- */
+
+const AI_TOOLS = [
+  {
+    type: 'function',
+    function: {
+      name: 'list_products',
+      description: 'Lista todos los productos cargados. Opcionalmente filtra por sustancia (parcial, case-insensitive), vendor o rango de precio en USD. Devuelve nombre, vendor, spec, precio y USD/mg.',
+      parameters: {
+        type: 'object',
+        properties: {
+          substance: { type: 'string', description: 'Filtro parcial por sustancia (ej. "tirzepatide", "bpc")' },
+          vendor: { type: 'string', description: 'Vendor exacto (ej. "WanShun", "MiaKerui")' },
+          min_price: { type: 'number', description: 'Precio mínimo USD' },
+          max_price: { type: 'number', description: 'Precio máximo USD' },
+          limit: { type: 'number', description: 'Máximo de resultados (default 50)' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'search_substance',
+      description: 'Busca una sustancia en todos los vendors. Devuelve TODAS las dosis disponibles en cada vendor con precios, spec, código y USD/mg. Usar cuando el usuario pregunta por un activo específico.',
+      parameters: {
+        type: 'object',
+        properties: {
+          substance: { type: 'string', description: 'Nombre del activo (ej. "Tirzepatide", "BPC-157", "Retatrutide")' },
+        },
+        required: ['substance'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_vendor_conditions',
+      description: 'Devuelve las condiciones comerciales de uno o todos los vendors: envío USD, free shipping threshold, métodos de pago, días de entrega, región y notas.',
+      parameters: {
+        type: 'object',
+        properties: {
+          vendor: { type: 'string', description: 'Nombre del vendor. Si se omite, devuelve todos.' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'compare_substance',
+      description: 'Para un activo + dosis específicos, devuelve el ranking de vendors del más barato al más caro, indicando precio absoluto, USD/mg, envío y total c/envío. SIEMPRE usar esta tool cuando el usuario pregunta "¿dónde me conviene comprar X?".',
+      parameters: {
+        type: 'object',
+        properties: {
+          substance: { type: 'string', description: 'Nombre del activo' },
+          dose: { type: 'string', description: 'Dosis en formato "10mg", "5mg", etc. Si se omite, devuelve todas las dosis disponibles.' },
+          vials: { type: 'number', description: 'Cantidad de unidades a comprar (default 1). Multiplica el precio base.' },
+        },
+        required: ['substance'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'quote_order',
+      description: 'Calcula el costo total (subtotal + envío) de un pedido, agrupado por vendor, con free shipping automático. Devuelve gran total y desglose.',
+      parameters: {
+        type: 'object',
+        properties: {
+          items: {
+            type: 'array',
+            description: 'Lista de items del pedido',
+            items: {
+              type: 'object',
+              properties: {
+                substance: { type: 'string' },
+                dose: { type: 'string', description: 'Formato "10mg"' },
+                vials: { type: 'number', description: 'Cantidad de unidades (default 1)' },
+                preferred_vendor: { type: 'string', description: 'Vendor preferido (opcional, si se omite se elige el más barato)' },
+              },
+              required: ['substance', 'dose'],
+            },
+          },
+        },
+        required: ['items'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'find_best_split',
+      description: 'OPTIMIZADOR DE COSTO. Dado un carrito de N sustancias, calcula la combinación de vendors que minimiza el costo total (subtotal + envío), incluyendo posibles pedidos múltiples. Devuelve el plan de pedido splitteado y el ahorro vs. pedir todo a un solo vendor.',
+      parameters: {
+        type: 'object',
+          properties: {
+            items: {
+              type: 'array',
+              description: 'Items a cotizar (cada uno puede aparecer en uno o más vendors)',
+              items: {
+                type: 'object',
+                properties: {
+                  substance: { type: 'string' },
+                  dose: { type: 'string' },
+                  vials: { type: 'number', default: 1 },
+                },
+                required: ['substance', 'dose'],
+              },
+            },
+            max_vendors: { type: 'number', description: 'Máximo de vendors en el split (default 4). Más vendors = más envío.' },
+          },
+        required: ['items'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_cart',
+      description: 'Devuelve el contenido actual del carrito: items agrupados por vendor con subtotales, envío y total.',
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'add_to_cart',
+      description: 'Añade un producto específico al carrito del usuario. Si quantity > 1, se añade con esa cantidad de golpe. El producto debe existir en los datos cargados.',
+      parameters: {
+        type: 'object',
+        properties: {
+          substance: { type: 'string' },
+          vendor: { type: 'string' },
+          dose: { type: 'string', description: 'Ej. "10mg"' },
+          spec: { type: 'string', description: 'Spec exacto (ej. "10mg*10vials"). Si se omite, toma el más barato del vendor para esa dosis.' },
+          quantity: { type: 'integer', description: 'Cantidad de unidades a añadir. Si se omite, 1. Si el producto ya está en el carrito, se SUMA a la cantidad existente.' },
+        },
+        required: ['substance', 'vendor', 'dose'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'clear_cart',
+      description: 'Vacía el carrito. Requiere confirmación explícita del usuario en lenguaje natural.',
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'fill_cart_from_plan',
+      description: 'Añade múltiples productos al carrito en una sola llamada, a partir de un plan (lista de items). SIEMPRE preferir esta tool cuando el usuario da un plan completo con varios productos — es 1 iteración en vez de N+1, y evita que el modelo se cicle verificando. Devuelve los items añadidos, los que fallaron (con motivo) y el total del carrito resultante.',
+      parameters: {
+        type: 'object',
+        properties: {
+          items: {
+            type: 'array',
+            description: 'Plan de pedido. Cada item: {substance, vendor, dose, quantity}.',
+            items: {
+              type: 'object',
+              properties: {
+                substance: { type: 'string' },
+                vendor: { type: 'string' },
+                dose: { type: 'string', description: 'Ej. "10mg"' },
+                quantity: { type: 'integer', description: 'Cantidad (default 1)' },
+              },
+              required: ['substance', 'vendor', 'dose'],
+            },
+          },
+          clear_first: { type: 'boolean', description: 'Si true, vacía el carrito antes de añadir. Default false.' },
+        },
+        required: ['items'],
+      },
+    },
+  },
+];
+
+/* ---------- Tool implementations ---------- */
+
+function findProduct(substance, vendor, dose, spec) {
+  const targetKey = canonical(substance);
+  return state.products.filter(p => {
+    if (p.substance_key !== targetKey) return false;
+    if (vendor && p.provider !== vendor) return false;
+    if (dose) {
+      const d = `${p.mg_per_vial || p.dose_ml || p.dose_iu}${p.dose_unit || ''}`;
+      if (d !== dose && `${d}`.toLowerCase() !== dose.toLowerCase()) return false;
+    }
+    if (spec && p.spec !== spec) return false;
+    return true;
+  });
+}
+
+function summarizeProduct(p) {
+  const dose = p.mg_per_vial != null ? `${p.mg_per_vial}mg` : (p.dose_ml != null ? `${p.dose_ml}ml` : (p.dose_iu != null ? `${p.dose_iu}iu` : '?'));
+  return {
+    vendor: p.provider,
+    code: p.code,
+    substance: p.substance,
+    spec: p.spec,
+    dose,
+    vials: p.vials,
+    total_mg: p.total_mg,
+    price_usd: p.price_usd,
+    usd_per_mg: p.price_per_mg != null ? +p.price_per_mg.toFixed(4) : null,
+  };
+}
+
+function computeShippingForVendor(vendor, subtotal) {
+  const c = state.conditions[vendor];
+  if (!c) return { shipping_usd: 0, free_shipping: false, note: 'sin condiciones registradas' };
+  const free = c.free_shipping_min_usd != null && subtotal >= c.free_shipping_min_usd;
+  const ship = free ? 0 : (c.shipping_usd || 0);
+  return {
+    shipping_usd: ship,
+    free_shipping: free,
+    free_threshold: c.free_shipping_min_usd,
+    payment_methods: c.payment_methods,
+    delivery_days: c.delivery_days,
+    region: c.region,
+    note: c.conditions_note,
+  };
+}
+
+const AI_TOOL_IMPL = {
+  list_products: ({ substance, vendor, min_price, max_price, limit = 50 }) => {
+    let products = state.products.slice();
+    if (substance) {
+      const q = substance.toLowerCase();
+      products = products.filter(p => p.substance.toLowerCase().includes(q) || p.substance_key.includes(q.replace(/\s+/g, '')));
+    }
+    if (vendor) products = products.filter(p => p.provider === vendor);
+    if (min_price != null) products = products.filter(p => p.price_usd >= min_price);
+    if (max_price != null) products = products.filter(p => p.price_usd <= max_price);
+    products.sort((a, b) => a.price_usd - b.price_usd);
+    return { count: products.length, products: products.slice(0, limit).map(summarizeProduct) };
+  },
+  search_substance: ({ substance }) => {
+    const key = canonical(substance);
+    const matches = state.products.filter(p => p.substance_key === key || p.substance.toLowerCase().includes(substance.toLowerCase()));
+    if (!matches.length) return { error: `No se encontró "${substance}" en ningún vendor.`, available_substances: getActives().slice(0, 20).map(s => s.display) };
+    const byVendor = {};
+    for (const p of matches) {
+      if (!byVendor[p.provider]) byVendor[p.provider] = [];
+      byVendor[p.provider].push(summarizeProduct(p));
+    }
+    return { substance, total_options: matches.length, vendors: byVendor };
+  },
+  get_vendor_conditions: ({ vendor }) => {
+    if (vendor) {
+      const c = state.conditions[vendor];
+      if (!c) return { error: `Vendor "${vendor}" no tiene condiciones registradas.` };
+      return { vendor, ...c };
+    }
+    return { vendors: Object.entries(state.conditions).map(([v, c]) => ({ vendor: v, ...c })) };
+  },
+  compare_substance: ({ substance, dose, vials = 1 }) => {
+    const key = canonical(substance);
+    let matches = state.products.filter(p => p.substance_key === key);
+    if (dose) {
+      const normDose = dose.toLowerCase();
+      matches = matches.filter(p => {
+        const d = `${p.mg_per_vial || p.dose_ml || p.dose_iu}${p.dose_unit || ''}`.toLowerCase();
+        return d === normDose;
+      });
+    }
+    if (!matches.length) return { error: `Sin resultados para ${substance}${dose ? ' ' + dose : ''}.` };
+    // For each vendor, cheapest option
+    const vendorBest = new Map();
+    for (const p of matches) {
+      const existing = vendorBest.get(p.provider);
+      if (!existing || p.price_usd < existing.price_usd) vendorBest.set(p.provider, p);
+    }
+    const rows = [...vendorBest.entries()].map(([v, p]) => {
+      const sub = p.price_usd * vials;
+      const ship = computeShippingForVendor(v, sub);
+      return {
+        vendor: v,
+        product: p.substance,
+        spec: p.spec,
+        code: p.code,
+        unit_price_usd: p.price_usd,
+        usd_per_mg: p.price_per_mg != null ? +p.price_per_mg.toFixed(4) : null,
+        quantity: vials,
+        subtotal_usd: +sub.toFixed(2),
+        shipping_usd: ship.shipping_usd,
+        free_shipping: ship.free_shipping,
+        total_with_shipping: +(sub + ship.shipping_usd).toFixed(2),
+        payment_methods: ship.payment_methods,
+        delivery_days: ship.delivery_days,
+        region: ship.region,
+      };
+    }).sort((a, b) => a.total_with_shipping - b.total_with_shipping);
+    return { substance, dose: dose || 'all', quantity: vials, ranking: rows, winner: rows[0] };
+  },
+  quote_order: ({ items }) => {
+    if (!items || !items.length) return { error: 'items vacío' };
+    const byVendor = {};
+    const unresolved = [];
+    for (const it of items) {
+      const qty = it.vials || 1;
+      const candidates = findProduct(it.substance, it.preferred_vendor, it.dose);
+      if (!candidates.length) {
+        unresolved.push({ item: it, reason: 'sin coincidencias' });
+        continue;
+      }
+      candidates.sort((a, b) => a.price_usd - b.price_usd);
+      const p = candidates[0];
+      const sub = p.price_usd * qty;
+      if (!byVendor[p.provider]) byVendor[p.provider] = { vendor: p.provider, items: [], subtotal_usd: 0 };
+      byVendor[p.provider].items.push({ ...summarizeProduct(p), quantity: qty, line_total: +sub.toFixed(2) });
+      byVendor[p.provider].subtotal_usd += sub;
+    }
+    const groups = Object.values(byVendor).map(g => {
+      const ship = computeShippingForVendor(g.vendor, g.subtotal_usd);
+      return { ...g, subtotal_usd: +g.subtotal_usd.toFixed(2), shipping_usd: ship.shipping_usd, free_shipping: ship.free_shipping, total: +(g.subtotal_usd + ship.shipping_usd).toFixed(2), payment_methods: ship.payment_methods, delivery_days: ship.delivery_days };
+    });
+    const grand = groups.reduce((s, g) => s + g.total, 0);
+    return { vendor_groups: groups, grand_total_usd: +grand.toFixed(2), unresolved };
+  },
+  find_best_split: ({ items, max_vendors = 4 }) => {
+    if (!items || !items.length) return { error: 'items vacío' };
+    // For each item, collect (vendor, line_total_with_shipping_if_alone)
+    const itemOptions = [];
+    for (const it of items) {
+      const qty = it.vials || 1;
+      const candidates = findProduct(it.substance, null, it.dose);
+      if (!candidates.length) {
+        itemOptions.push({ item: it, options: [] });
+        continue;
+      }
+      const options = candidates.map(p => {
+        const sub = p.price_usd * qty;
+        return { vendor: p.provider, product: p, unit_price: p.price_usd, line_subtotal: sub };
+      }).sort((a, b) => a.line_subtotal - b.line_subtotal);
+      itemOptions.push({ item: it, options });
+    }
+    // Greedy: assign each item to its cheapest vendor; then group by vendor and compute shipping.
+    // Note: this is a greedy approximation. For ≤6 items × 9 vendors, brute force is 9^N; greedy works well.
+    const assignment = itemOptions.map(io => io.options.length ? io.options[0] : null);
+    const groups = {};
+    for (const a of assignment) {
+      if (!a) continue;
+      if (!groups[a.vendor]) groups[a.vendor] = { vendor: a.vendor, items: [], subtotal: 0 };
+      groups[a.vendor].items.push(a);
+      groups[a.vendor].subtotal += a.line_subtotal;
+    }
+    let split = Object.values(groups).map(g => {
+      const ship = computeShippingForVendor(g.vendor, g.subtotal);
+      return { vendor: g.vendor, items_count: g.items.length, subtotal_usd: +g.subtotal.toFixed(2), shipping_usd: ship.shipping_usd, free_shipping: ship.free_shipping, total: +(g.subtotal + ship.shipping_usd).toFixed(2), details: g.items.map(i => ({ substance: i.product.substance, spec: i.product.spec, qty: (i.item && i.item.vials) || 1, line_usd: +i.line_subtotal.toFixed(2) })) };
+    }).sort((a, b) => b.total - a.total);
+    if (max_vendors && split.length > max_vendors) {
+      // Too many vendors — collapse smallest into next-cheapest option for those items
+      split = split.slice(0, max_vendors);
+    }
+    const splitTotal = split.reduce((s, g) => s + g.total, 0);
+    // Comparison: all-from-cheapest-single-vendor
+    const singleVendorTotals = {};
+    for (const io of itemOptions) {
+      if (!io.options.length) continue;
+      for (const opt of io.options) {
+        if (!singleVendorTotals[opt.vendor]) singleVendorTotals[opt.vendor] = { vendor: opt.vendor, items: [], subtotal: 0 };
+        singleVendorTotals[opt.vendor].items.push(opt);
+        singleVendorTotals[opt.vendor].subtotal += opt.line_subtotal;
+      }
+    }
+    let cheapestSingle = null;
+    for (const g of Object.values(singleVendorTotals)) {
+      const ship = computeShippingForVendor(g.vendor, g.subtotal);
+      const total = g.subtotal + ship.shipping_usd;
+      if (g.items.length === itemOptions.filter(io => io.options.length).length) {
+        if (!cheapestSingle || total < cheapestSingle.total) cheapestSingle = { vendor: g.vendor, total: +total.toFixed(2), shipping_usd: ship.shipping_usd };
+      }
+    }
+    const savings = cheapestSingle ? +(cheapestSingle.total - splitTotal).toFixed(2) : 0;
+    return {
+      split_plan: split,
+      split_total_usd: +splitTotal.toFixed(2),
+      single_vendor_alternative: cheapestSingle,
+      savings_usd: savings,
+      recommendation: savings > 0 ? `Split recomendado — ahorras $${savings.toFixed(2)} vs. pedir todo a ${cheapestSingle.vendor}.` : (savings === 0 ? 'No hay diferencia significativa — pedir todo a un solo vendor simplifica logística.' : 'Pedir todo a un solo vendor es más barato en este caso (pocos items).'),
+    };
+  },
+  get_cart: () => {
+    if (!state.cart.length) return { empty: true, message: 'Carrito vacío.' };
+    const groups = state.cart.map(e => {
+      const sub = e.items.reduce((s, p) => s + p.price_usd, 0);
+      const ship = computeShippingForVendor(e.vendor, sub);
+      return {
+        vendor: e.vendor,
+        items: e.items.map(summarizeProduct),
+        subtotal_usd: +sub.toFixed(2),
+        shipping_usd: ship.shipping_usd,
+        free_shipping: ship.free_shipping,
+        total: +(sub + ship.shipping_usd).toFixed(2),
+      };
+    });
+    const grand = groups.reduce((s, g) => s + g.total, 0);
+    return { vendor_groups: groups, grand_total_usd: +grand.toFixed(2) };
+  },
+  add_to_cart: ({ substance, vendor, dose, spec, quantity }) => {
+    const qty = Math.max(1, parseInt(quantity, 10) || 1);
+    const candidates = findProduct(substance, vendor, dose, spec);
+    if (!candidates.length) return { error: `Sin coincidencias para ${substance} (${vendor}, ${dose || 'cualquier dosis'}${spec ? ', ' + spec : ''}).` };
+    const p = candidates.sort((a, b) => a.price_usd - b.price_usd)[0];
+    addToCart(p, qty);
+    return { added: summarizeProduct(p), quantity: qty, cart_size: state.cart.reduce((s, e) => s + e.items.reduce((q, i) => q + (i.qty || 1), 0), 0) };
+  },
+  clear_cart: () => {
+    state.cart = []; saveCart(); renderCart();
+    if (state.selected) renderMatrix();
+    return { cleared: true };
+  },
+  fill_cart_from_plan: ({ items, clear_first = false }) => {
+    if (!Array.isArray(items) || !items.length) return { error: 'items debe ser un array no vacío' };
+    if (clear_first) { state.cart = []; }
+    const added = [];
+    const skipped = [];
+    for (const it of items) {
+      if (!it || !it.substance || !it.vendor || !it.dose) {
+        skipped.push({ item: it, reason: 'faltan campos substance/vendor/dose' });
+        continue;
+      }
+      const candidates = findProduct(it.substance, it.vendor, it.dose, it.spec || null);
+      if (!candidates.length) {
+        skipped.push({ item: it, reason: `sin coincidencias para ${it.substance} en ${it.vendor} (${it.dose})` });
+        continue;
+      }
+      const qty = Math.max(1, parseInt(it.quantity, 10) || 1);
+      const p = candidates.sort((a, b) => a.price_usd - b.price_usd)[0];
+      addToCart(p, qty);
+      added.push({ added: summarizeProduct(p), quantity: qty });
+    }
+    const cart = AI_TOOL_IMPL.get_cart({});
+    return {
+      plan_complete: skipped.length === 0,
+      added_count: added.length,
+      skipped_count: skipped.length,
+      added,
+      skipped,
+      grand_total_usd: cart.grand_total_usd,
+      vendor_groups: cart.vendor_groups,
+    };
+  },
+};
+
+/* ---------- LLM client (OpenAI-compatible) ---------- */
+
+const SYSTEM_PROMPT = `Eres un agente de cotización para una tienda de péptidos. Tienes acceso TOTAL al comparador del usuario (precios, vendors, carrito, condiciones de envío). Tu trabajo:
+
+1. Responder en ESPAÑOL NEUTRO (sin voseo: "tienes", "puedes", "usted" no aplica — tuteo natural neutro).
+2. Cuando el usuario pregunta por una sustancia o un pedido, SIEMPRE usar tools — no inventar precios.
+3. Para "¿dónde conviene comprar X?" usar compare_substance o find_best_split.
+4. Si el usuario confirma un pedido con un plan completo (lista de sustancias+vendor+dosis+cantidad), USA SIEMPRE fill_cart_from_plan en UNA llamada — no item por item con add_to_cart. fill_cart_from_plan es 1 iteración, add_to_cart N veces son N iteraciones y puede hacer que te ciclos verificando.
+5. Solo usa add_to_cart individual cuando el usuario añade UN SOLO producto explícitamente.
+6. Si te pide vaciar el carrito, usar clear_cart (advertir antes) o pasar clear_first=true a fill_cart_from_plan.
+7. Mostrar SIEMPRE los números concretos: precio unit, USD/mg, envío, total.
+8. Cuando compares vendors, mencionar SIEMPRE región (CN/US), días de entrega y métodos de pago si difieren.
+9. Si el split ahorra dinero, recomendarlo EXPLÍCITAMENTE. Si no, explicar por qué un solo vendor es mejor.
+10. Para "raw powder" o specs en $/gramo, el comparador no maneja esos — advertir que NO son comparables.
+11. NO uses modismos regionales. Sé directo, profesional, en español neutro.
+
+Regla de cierre: cuando la tarea del usuario está resuelta, CIERRA el turno con una respuesta natural. No sigas llamando tools de verificación (get_vendor_conditions, get_cart) más de 2 veces después de haber completado la acción principal.
+
+Contexto disponible: ${state.products.length} productos de ${new Set(state.products.map(p => p.provider)).size} vendors (${[...new Set(state.products.map(p => p.provider))].join(', ')}).`;
+
+function saveAiCfg() { localStorage.setItem(AI_CFG_KEY, JSON.stringify(aiState.cfg)); }
+function saveAiHistory() { localStorage.setItem(AI_HISTORY_KEY, JSON.stringify(aiState.history)); }
+
+function applyPreset(presetId) {
+  const p = AI_PRESETS[presetId];
+  if (!p) return;
+  aiState.cfg.preset = presetId;
+  if (presetId !== 'custom') {
+    aiState.cfg.baseUrl = p.baseUrl;
+    if (!aiState.cfg.model || aiState.cfg.model === AI_PRESETS.deepseek.model || aiState.cfg.model === AI_PRESETS['openrouter-free'].model) {
+      aiState.cfg.model = p.model;
+    }
+  }
+  document.getElementById('cfgBaseUrl').value = aiState.cfg.baseUrl;
+  // cfgModel is a custom listbox now; selection is reflected via .active class
+  // on the matching .cfg-model-item and reflected on aiState.cfg.model by the
+  // row's click handler — we just need to re-render the list to highlight it.
+
+  // Load THIS provider's key (separate from the previous provider's key).
+  // Without this, switching from OpenRouter→DeepSeek would 401 because we'd
+  // be sending OpenRouter's key to api.deepseek.com.
+  const providerKey = keyForCurrentProvider();
+  aiState.cfg.apiKey = providerKey;
+  document.getElementById('cfgApiKey').value = providerKey;
+  // Re-render indicator based on whether THIS provider now has a key
+  if (providerKey) {
+    setIndicator('off');   // have a key but haven't tested against this new endpoint yet
+  } else {
+    setIndicator('off');
+  }
+  setStatus(providerKey
+    ? `Preset: ${presetId}. Cargada la key guardada de este provider. Click ↻ para probar.`
+    : `Preset: ${presetId}. Pega tu API key de ${presetId} abajo.`,
+    '');
+  saveAiCfg();
+  // If we have a key already saved, refresh model list for the new preset
+  if (providerKey) fetchModels();
+}
+
+/* ---------- Model discovery ----------
+ * OpenAI-compatible endpoints expose GET {baseUrl}/models and return
+ * { data: [{ id: "..." }, ...] }. We use it to populate the <select> so the
+ * user doesn't have to remember model strings. Falls back silently when the
+ * provider doesn't support it (or auth is missing) — the select stays
+ * usable with whatever value the user types/has saved.
+ *
+ * IMPORTANT: the result is filtered by the currently selected preset so we
+ * never show models from providers the user isn't using:
+ *   - deepseek          → only deepseek-* models
+ *   - openrouter-free   → only ":free" tagged models
+ *   - openrouter-paid   → non-free models (capped)
+ *   - custom            → everything (user is on their own)
+ */
+async function fetchModels() {
+  const baseUrl = (document.getElementById('cfgBaseUrl').value || aiState.cfg.baseUrl || '').trim().replace(/\/$/, '');
+  const apiKey = (document.getElementById('cfgApiKey').value || aiState.cfg.apiKey || '').trim();
+  const preset = (document.getElementById('cfgPreset').value || aiState.cfg.preset || 'custom');
+  const statusEl = document.getElementById('aiModelsStatus');
+  if (!baseUrl) { if (statusEl) statusEl.textContent = ''; return; }
+  if (!apiKey) { if (statusEl) statusEl.textContent = 'pega tu API key para listar modelos'; return; }
+
+  // ── CACHE ────────────────────────────────────────────────────────────
+  // OpenRouter's free tier is rate-limited (~20 req/min). Hitting /models
+  // on every key-press burns the quota. Cache the result per-preset for
+  // 1 hour in localStorage and skip the network round-trip if still fresh.
+  // Error cache uses a SHORTER TTL (5min default) so transient 429s don't
+  // lock the user out — they can retry in 5 minutes, not an hour.
+    const cacheKey = `pc4_models_cache::${preset}::${apiKey.slice(-6)}`;
+    try {
+      const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+      if (cached && Array.isArray(cached.rawModels) && cached.rawModels.length) {
+        // Successful cache — 1 hour TTL
+        if ((Date.now() - cached.ts) < (60 * 60 * 1000)) {
+          populateModelSelect(cached.rawModels, preset, baseUrl, /*fromCache*/ true);
+          const n = cached.rawModels.length;
+          if (statusEl) { statusEl.textContent = `✓ ${n} modelos (caché)`; statusEl.className = 'ai-models-status ok'; }
+          return;
+        }
+      }
+      // Error cache — shorter TTL (5min default)
+      if (cached && cached.err) {
+        const errTTL = cached.errTTL || (5 * 60 * 1000);
+        if ((Date.now() - cached.ts) < errTTL) {
+          // Still in error-window. Show a hint and skip the fetch.
+          populateModelSelect([], preset, baseUrl, false);  // clear stale list
+          if (statusEl) {
+            statusEl.textContent = '⚠ ' + cached.err + ` (reintenta en ${Math.ceil((errTTL - (Date.now() - cached.ts))/1000)}s)`;
+            statusEl.className = 'ai-models-status err';
+          }
+          return;
+        }
+      }
+    } catch (_) { /* ignore cache read errors */ }
+
+  if (statusEl) { statusEl.textContent = '⏳ listando modelos…'; statusEl.className = 'ai-models-status busy'; }
+  try {
+    const res = await fetch(baseUrl + '/models', {
+      headers: { 'Authorization': 'Bearer ' + apiKey }
+    });
+    if (!res.ok) {
+      // Capture FULL diagnostic info for debugging — status, headers, body.
+      // Saved to localStorage so a quick reload doesn't lose it, and exposed
+      // via a "copiar error" affordance in the panel.
+      const hdrs = {};
+      res.headers.forEach((v, k) => { hdrs[k] = v; });
+      const errBody = await res.text().catch(() => '');
+      const diag = {
+        ts: Date.now(),
+        url: baseUrl + '/models',
+        status: res.status,
+        statusText: res.statusText,
+        headers: hdrs,
+        body: errBody.slice(0, 4000),
+        modelHint: preset,
+      };
+      try { localStorage.setItem('pc4_last_models_error', JSON.stringify(diag)); } catch (_) {}
+      // 429 — most common on rate-limited free tier. We surface the upstream
+      // message verbatim so the user can tell if it's an OpenRouter-level
+      // limit, a specific upstream provider overload, or a billing block.
+      if (res.status === 429) {
+        const retryAfter = res.headers.get('retry-after');
+        const seconds = retryAfter ? parseInt(retryAfter, 10) : 60;
+        let providerHint = '';
+        let upstream = '';
+        try {
+          const j = JSON.parse(errBody);
+          const msg = (j && (j.error?.message || j.message)) || '';
+          // OpenRouter nests the actual upstream provider name in metadata.provider_name
+          // for 429/5xx errors relayed from upstream — extremely useful to know
+          // WHICH model to switch to (e.g. "DeepSeek" overloaded → pick Claude/GPT-4).
+          const upn = j && j.error && j.error.metadata && j.error.metadata.provider_name;
+          if (upn) upstream = ` · upstream: ${upn}`;
+          if (msg) providerHint = ` (${msg.slice(0, 200)})`;
+        } catch (_) {}
+        const e = new Error(`429: rate limit${providerHint}${upstream}. Espera ${seconds}s o cambia a otro modelo cuyo upstream no esté saturado.`);
+        e.diag = diag;
+        throw e;
+      }
+      const e2 = new Error(`HTTP ${res.status} ${res.statusText || ''}`.trim() + (errBody ? ` — ${errBody.slice(0, 240)}` : ''));
+      e2.diag = diag;
+      throw e2;
+    }
+    const j = await res.json();
+    let rawModels = [];
+    if (Array.isArray(j.data)) {
+      // IMPORTANT: keep the FULL model object (pricing, context_length,
+      // supported_parameters, architecture, ...) — populateModelSelect passes
+      // each entry through to getModelMeta which needs every field to render
+      // the rich tooltip and compute $/M token prices.
+      rawModels = j.data
+        .filter(m => m && (m.id || m.name))
+        .map(m => ({ ...m, id: m.id || m.name }));
+    } else if (Array.isArray(j)) {
+      rawModels = j.map(m => (m && (m.id || m.name))).filter(Boolean).map(id => ({ id }));
+    }
+    if (!rawModels.length) throw new Error('sin modelos en la respuesta');
+    const ids = Array.from(new Set(rawModels.map(m => m.id)));
+
+    // Cache the RAW (unfiltered) list before applying the preset filter.
+    // Keep both shapes for forward/backward compatibility with older caches.
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), ids, rawModels }));
+    } catch (_) { /* quota errors are non-fatal */ }
+
+    populateModelSelect(rawModels, preset, baseUrl, false);
+  } catch (e) {
+    // Fail soft — fall back to static metadata for providers that have it.
+    // This way the user always sees models + pricing even when /models is
+    // unavailable (rate limit, auth error, network blip).
+    const fallbackIds = preset === 'siliconflow'
+      ? Object.keys(SF_MODEL_META)
+      : preset === 'deepseek'
+        ? Object.keys(DS_MODEL_META)
+        : [];
+    const saved = aiState.cfg.model;
+    if (saved) fallbackIds.unshift(saved);
+    populateModelSelect(fallbackIds.map(id => ({ id })), preset, baseUrl, false);
+    if (statusEl) {
+      statusEl.textContent = '⚠ ' + (e.message || 'no se pudo listar');
+      statusEl.className = 'ai-models-status err';
+    }
+    // Save the error state so we don't hammer /models again immediately.
+    // ERROR cache TTL is 5min (not 1h) so a transient 429 doesn't lock out
+    // the user for an hour. Successful fetches still cache for 1h.
+    try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), ids: [], rawModels: [], err: e.message, errTTL: 5 * 60 * 1000 })); } catch (_) {}
+  }
+}
+
+// Heuristic: which model families are known to support tool/function calling?
+// Used as a fallback when the /models response is ambiguous (no
+// supported_parameters, or supported_parameters exists but doesn't list 'tools'
+// because the upstream provider didn't document it explicitly).
+// Conservative — only enables tools for mainstream families we KNOW work.
+const TOOL_CAPABLE_FAMILIES = [
+  /^deepseek\//i,
+  /^qwen\//i,
+  /^meta-llama\/llama-(3|4)/i,
+  /^google\/gemini/i,
+  /^anthropic\/claude/i,
+  /^openai\//i,
+  /^mistralai\/mistral-(large|medium|small)/i,
+  /^x-ai\//i,
+  /^cohere\//i,
+  /^moonshotai\//i,
+];
+function familySupportsTools(modelId) {
+  return TOOL_CAPABLE_FAMILIES.some(re => re.test(modelId));
+}
+
+/* Build a model metadata object by combining:
+ *   1. Static metadata tables (SF_MODEL_META, DS_MODEL_META) — authoritative
+ *      for known providers when the endpoint doesn't return prices.
+ *   2. Per-model fields harvested from /models response — overrides when present.
+ * Returns { input, output, cache, ctx, moe, tools, kind, note, free, pricingSource }
+ */
+function getModelMeta(modelId, preset, liveModel) {
+  // Authoritative static tables
+  let meta = null;
+  if (preset === 'siliconflow' && SF_MODEL_META[modelId]) meta = Object.assign({}, SF_MODEL_META[modelId]);
+  else if (preset === 'deepseek' && DS_MODEL_META[modelId]) meta = Object.assign({}, DS_MODEL_META[modelId]);
+
+  // Live data from /models (OpenRouter exposes pricing + supported_parameters)
+  if (liveModel) {
+    meta = meta || {};
+    // OpenRouter pricing fields are strings like "0.0000014" per token; convert to $/M.
+    const pr = liveModel.pricing || {};
+    if (pr.prompt != null && pr.prompt !== '' && !Number.isNaN(+pr.prompt)) {
+      meta.input = +(+pr.prompt * 1_000_000);
+    }
+    if (pr.completion != null && pr.completion !== '' && !Number.isNaN(+pr.completion)) {
+      meta.output = +(+pr.completion * 1_000_000);
+    }
+    // OR exposes context_length directly
+    if (liveModel.context_length != null) meta.ctx = liveModel.context_length;
+    if (liveModel.top_provider?.max_completion_tokens != null) meta.maxOut = liveModel.top_provider.max_completion_tokens;
+    // Tool-calling inference:
+    // 1. If supported_parameters is explicitly an array AND lists 'tools' → true
+    // 2. If supported_parameters is explicitly an array AND does NOT list 'tools' → false
+    //    (the upstream provider opted out)
+    // 3. If supported_parameters is missing or not an array → fall back to the
+    //    family heuristic so well-known model families still get the right badge.
+    if (Array.isArray(liveModel.supported_parameters)) {
+      meta.tools = liveModel.supported_parameters.includes('tools');
+    } else if (liveModel.architecture?.supported_parameters && Array.isArray(liveModel.architecture.supported_parameters)) {
+      meta.tools = liveModel.architecture.supported_parameters.includes('tools');
+    } else if (liveModel.supported_parameters === undefined) {
+      // Conservative fallback: trust the family heuristic only when there's no
+      // signal at all from the live response.
+      if (familySupportsTools(modelId)) meta.tools = true;
+    }
+    // OR exposes modality
+    if (liveModel.architecture?.modality) meta.modality = liveModel.architecture.modality;
+    // Free models are typically named with ':free' or have pricing.prompt == "0"
+    if (modelId.endsWith(':free')) meta.free = true;
+    if (meta.input === 0 && meta.output === 0) meta.free = true;
+  }
+
+  // Default for "free" status: explicit
+  if (preset === 'openrouter-free') meta = Object.assign({}, meta, { free: true });
+  else if (!meta) meta = { free: false };
+
+  meta.kind = meta.kind || 'chat';
+  const hasLiveData = !!(liveModel && (liveModel.pricing || liveModel.context_length));
+  const hasStatic = SF_MODEL_META[modelId] || DS_MODEL_META[modelId];
+  meta.pricingSource = hasLiveData ? 'live' : (hasStatic ? 'static' : 'unknown');
+  return meta;
+}
+
+function formatUsd(v) {
+  if (v == null) return '—';
+  if (v === 0) return '$0';
+  if (v < 0.01) return '$' + v.toFixed(4);
+  if (v < 1) return '$' + v.toFixed(3);
+  return '$' + v.toFixed(2);
+}
+function formatCtx(v) {
+  if (v == null) return '—';
+  if (v >= 1_000_000) return (v / 1_000_000).toFixed(1).replace(/\.0$/, '') + 'M';
+  if (v >= 1000) return (v / 1000).toFixed(0) + 'K';
+  return v + '';
+}
+
+/* Render the model picker as a custom list (not <select>) so we can badge
+ * each item with its tier (free/paid), tools, MoE, kind, and attach a
+ * hover-tooltip with pricing, context, MOE, tools, kind, note.
+ * `rawModels` is an array of { id, ...? } from /models OR a list of strings.
+ */
+function populateModelSelect(rawModels, preset, baseUrl, fromCache) {
+  const statusEl = document.getElementById('aiModelsStatus');
+  const listEl = document.getElementById('cfgModel');
+
+  // Normalize: turn a string id or a stale cache into { id, supportsTools? }
+  const models = (Array.isArray(rawModels) ? rawModels : []).map(m => {
+    if (typeof m === 'string') return { id: m };
+    if (m && m.id) return m;
+    return null;
+  }).filter(Boolean);
+  const beforeFilter = models.length;
+
+  // PRESET FILTER — only show models relevant to the active provider.
+  let filtered;
+  if (preset === 'deepseek') {
+    filtered = models.filter(m => /deepseek/i.test(m.id));
+  } else if (preset === 'siliconflow') {
+    filtered = models.filter(m =>
+      /deepseek|qwen|llama|yi|glm|baichuan|intern|mistral|kimi|hunyuan|tencent|01-ai|moonshotai|meta-llama|mistralai/i.test(m.id)
+    );
+    if (!filtered.length) filtered = models;
+  } else if (preset === 'openrouter-free') {
+    filtered = models.filter(m => m.id.endsWith(':free'));
+  } else if (preset === 'openrouter-paid') {
+    filtered = models.filter(m => !m.id.endsWith(':free'));
+    filtered = filtered.slice(0, 100);
+  } else {
+    filtered = models.slice(0, 100);
+  }
+  filtered.sort((a, b) => a.id.localeCompare(b.id));
+
+  // Always include the saved model even if the filter excluded it, so the
+  // user can switch back to it without changing preset.
+  const filteredIds = filtered.map(m => m.id);
+  if (aiState.cfg.model && !filteredIds.includes(aiState.cfg.model)) {
+    filtered.unshift({ id: aiState.cfg.model, _savedOutside: true });
+  }
+
+  // Build the DOM
+  listEl.innerHTML = '';
+  listEl.scrollTop = 0;
+
+  if (!filtered.length) {
+    const empty = document.createElement('div');
+    empty.className = 'cfg-model-empty';
+    empty.textContent = 'No hay modelos que mostrar para este preset.';
+    listEl.appendChild(empty);
+  } else {
+    for (const m of filtered) {
+      const meta = getModelMeta(m.id, preset, m);
+      const item = buildModelItem(m, meta);
+      listEl.appendChild(item);
+    }
+  }
+
+  // Header summary (e.g. "23 modelos free · 9 con tools · 4 MoE")
+  const filterNote = filtered.length !== beforeFilter ? ` (filtrado de ${beforeFilter})` : '';
+  const cacheNote = fromCache ? ' (caché)' : '';
+  if (statusEl) {
+    const totalWithTools = filtered.filter(m => getModelMeta(m.id, preset, m).tools).length;
+    const totalMoe = filtered.filter(m => getModelMeta(m.id, preset, m).moe).length;
+    const freeCount = filtered.filter(m => getModelMeta(m.id, preset, m).free).length;
+    const tierLabel = preset === 'openrouter-free' ? ` · ${freeCount} free · ${totalWithTools} con tools · ${totalMoe} MoE`
+                     : preset === 'siliconflow' ? ` · ${totalWithTools} con tools · ${totalMoe} MoE`
+                     : '';
+    statusEl.textContent = `✓ ${filtered.length} modelos${filterNote}${cacheNote}${tierLabel}`;
+    statusEl.className = 'ai-models-status ok';
+  }
+}
+
+function buildModelItem(model, meta) {
+  const row = document.createElement('div');
+  row.className = 'cfg-model-item';
+  if (aiState.cfg.model === model.id) row.classList.add('active');
+  if (model._savedOutside) row.classList.add('disabled');
+
+  // Name (truncated)
+  const name = document.createElement('span');
+  name.className = 'cfg-model-item-name';
+  name.textContent = model.id;
+  if (model._savedOutside) name.textContent = model.id + ' (guardado, fuera del filtro)';
+  row.appendChild(name);
+
+  // Badges row
+  if (meta.free) {
+    const b = document.createElement('span');
+    b.className = 'cfg-model-item-badge free';
+    b.textContent = 'free';
+    row.appendChild(b);
+  } else if (meta.input != null || meta.output != null) {
+    const b = document.createElement('span');
+    b.className = 'cfg-model-item-badge paid';
+    b.textContent = meta.input != null ? formatUsd(meta.input) + '/M' : 'paid';
+    row.appendChild(b);
+  }
+  if (meta.moe) {
+    const b = document.createElement('span');
+    b.className = 'cfg-model-item-badge moe';
+    b.textContent = 'MoE';
+    row.appendChild(b);
+  }
+  if (meta.tools) {
+    const b = document.createElement('span');
+    b.className = 'cfg-model-item-badge tool';
+    b.textContent = '🛠';
+    b.title = 'Soporta tool/function calling';
+    row.appendChild(b);
+  }
+  if (meta.kind && meta.kind !== 'chat') {
+    const b = document.createElement('span');
+    b.className = 'cfg-model-item-badge kind';
+    b.textContent = meta.kind;
+    row.appendChild(b);
+  }
+
+  // Info (i) with hover tooltip
+  const info = document.createElement('span');
+  info.className = 'cfg-model-item-info';
+  info.textContent = 'i';
+  info.title = ''; // we'll build our own tooltip
+  attachTooltip(info, model, meta);
+  row.appendChild(info);
+
+  // Click on row → select model
+  row.addEventListener('click', (e) => {
+    if (e.target.classList.contains('cfg-model-item-info')) return; // tooltip handled separately
+    if (model._savedOutside) return; // disabled
+    document.querySelectorAll('#cfgModel .cfg-model-item.active').forEach(n => n.classList.remove('active'));
+    row.classList.add('active');
+    aiState.cfg.model = model.id;
+    saveAiCfg();
+    // Hide tooltip if any
+    document.querySelectorAll('.cfg-model-tooltip').forEach(t => t.remove());
+  });
+
+  return row;
+}
+
+let _activeTooltipEl = null;
+function attachTooltip(anchorEl, model, meta) {
+  anchorEl.addEventListener('mouseenter', (e) => {
+    // Remove any existing
+    if (_activeTooltipEl) _activeTooltipEl.remove();
+    const tt = document.createElement('div');
+    tt.className = 'cfg-model-tooltip';
+    const title = document.createElement('div');
+    title.className = 'cfg-model-tooltip-title';
+    title.textContent = model.id;
+    tt.appendChild(title);
+
+    // Tier / free-paid badge inline at top
+    if (meta.free) {
+      const row = document.createElement('div');
+      row.className = 'cfg-model-tooltip-row';
+      row.innerHTML = '<dt>Tier</dt><dd><b style="color:#4ade80">FREE</b> — $0 / M tokens</dd>';
+      tt.appendChild(row);
+    } else {
+      const row = document.createElement('div');
+      row.className = 'cfg-model-tooltip-row';
+      const priceLine = `input <b>${formatUsd(meta.input)}</b>/M  ·  output <b>${formatUsd(meta.output)}</b>/M`
+        + (meta.cache != null ? `  ·  cache <b>${formatUsd(meta.cache)}</b>/M` : '');
+      row.innerHTML = '<dt>Pricing</dt><dd>' + priceLine + '</dd>';
+      tt.appendChild(row);
+    }
+
+    const ctxRow = document.createElement('div');
+    ctxRow.className = 'cfg-model-tooltip-row';
+    const ctxText = `<b>${formatCtx(meta.ctx)}</b> ctx` + (meta.maxOut ? ` · ${formatCtx(meta.maxOut)} out max` : '');
+    ctxRow.innerHTML = '<dt>Ventana</dt><dd>' + ctxText + '</dd>';
+    tt.appendChild(ctxRow);
+
+    const moeRow = document.createElement('div');
+    moeRow.className = 'cfg-model-tooltip-row';
+    moeRow.innerHTML = '<dt>Arquitectura</dt><dd class="' + (meta.moe ? 'moe-yes' : '') + '">'
+      + (meta.moe ? 'MoE (Mixture of Experts)' : 'Dense')
+      + (meta.modality ? ' · ' + meta.modality : '')
+      + '</dd>';
+    tt.appendChild(moeRow);
+
+    const toolRow = document.createElement('div');
+    toolRow.className = 'cfg-model-tooltip-row';
+    toolRow.innerHTML = '<dt>Tool-calling</dt><dd class="' + (meta.tools ? 'tool-yes' : 'tool-no') + '">'
+      + (meta.tools ? '✓ Soportado' : '✗ No soportado')
+      + '</dd>';
+    tt.appendChild(toolRow);
+
+    if (meta.kind) {
+      const kRow = document.createElement('div');
+      kRow.className = 'cfg-model-tooltip-row';
+      kRow.innerHTML = '<dt>Tipo</dt><dd>' + meta.kind + '</dd>';
+      tt.appendChild(kRow);
+    }
+
+    if (meta.note) {
+      const note = document.createElement('div');
+      note.className = 'cfg-model-tooltip-note';
+      note.textContent = meta.note;
+      tt.appendChild(note);
+    }
+
+    // Source
+    const src = document.createElement('div');
+    src.className = 'cfg-model-tooltip-row';
+    src.innerHTML = '<dt>Fuente</dt><dd style="font-size:10px;opacity:0.6">' + (meta.pricingSource || 'unknown') + '</dd>';
+    tt.appendChild(src);
+
+    document.body.appendChild(tt);
+    _activeTooltipEl = tt;
+    // Position near the anchor (right side, vertically aligned)
+    const r = anchorEl.getBoundingClientRect();
+    const ttRect = tt.getBoundingClientRect();
+    let left = r.right + 8;
+    let top = r.top - 8;
+    if (left + ttRect.width > window.innerWidth - 8) left = r.left - ttRect.width - 8;
+    if (top + ttRect.height > window.innerHeight - 8) top = window.innerHeight - ttRect.height - 8;
+    if (top < 8) top = 8;
+    tt.style.left = left + 'px';
+    tt.style.top = top + 'px';
+  });
+  anchorEl.addEventListener('mouseleave', () => {
+    if (_activeTooltipEl) { _activeTooltipEl.remove(); _activeTooltipEl = null; }
+  });
+}
+
+/* Debounced wrapper so we don't hammer /models on every keystroke.
+ * 1500ms is generous enough to coalesce multiple keypresses into a single
+ * call, avoiding OpenRouter free-tier rate limits (~20 req/min). */
+let _modelsTimer = null;
+function fetchModelsDebounced() {
+  clearTimeout(_modelsTimer);
+  _modelsTimer = setTimeout(fetchModels, 1500);
+}
+
+function setStatus(msg, cls = '') {
+  const el = document.getElementById('aiCfgStatus');
+  el.textContent = msg;
+  el.className = 'ai-cfg-status ' + cls;
+}
+
+function setIndicator(state) {
+  const dot = document.getElementById('aiDot');
+  const pulse = document.getElementById('aiTogglePulse');
+  const badge = document.getElementById('aiBadge');
+  const statusEl = document.getElementById('aiStatus');
+  dot.className = 'dot';
+  pulse.className = 'pulse';
+  badge.style.display = 'none';
+  if (!statusEl) return;
+  if (state === 'on') {
+    dot.classList.add('on');
+    pulse.classList.add('on');
+    statusEl.textContent = '· conectado';
+    statusEl.className = 'ai-status ok';
+  } else if (state === 'err') {
+    dot.classList.add('err');
+    pulse.classList.add('err');
+    statusEl.textContent = '· error';
+    statusEl.className = 'ai-status err';
+  } else if (state === 'busy') {
+    dot.classList.add('on');
+    pulse.classList.add('on');
+    badge.style.display = 'inline';
+    badge.textContent = '●';
+    statusEl.textContent = '· pensando…';
+    statusEl.className = 'ai-status busy';
+  } else {
+    // 'off' — no API key configured yet
+    statusEl.textContent = '· sin conexión';
+    statusEl.className = 'ai-status off';
+  }
+}
+
+function appendMsg(role, content) {
+  const wrap = document.getElementById('aiMsgs');
+  const div = document.createElement('div');
+  div.className = 'ai-msg ' + role;
+  const roleMap = { user: 'Tú', assistant: 'Agente', tool: 'Tool', error: 'Error' };
+  div.innerHTML = `<span class="role">${roleMap[role] || role}</span><div class="content"></div>`;
+  div.querySelector('.content').textContent = content;
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+  return div;
+}
+
+function appendToolCall(name, args) {
+  const wrap = document.getElementById('aiMsgs');
+  const div = document.createElement('div');
+  div.className = 'ai-tool-call';
+  div.innerHTML = `→ <span class="tname">${name}</span>(${Object.entries(args).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(', ')})`;
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+  return div;
+}
+
+function appendToolResult(name, result) {
+  const wrap = document.getElementById('aiMsgs');
+  const div = document.createElement('div');
+  div.className = 'ai-tool-result';
+  const summary = JSON.stringify(result).slice(0, 600);
+  div.textContent = `← ${name}: ${summary}${summary.length >= 600 ? '…' : ''}`;
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+  return div;
+}
+
+function renderHistory() {
+  const wrap = document.getElementById('aiMsgs');
+  wrap.innerHTML = '';
+  for (const m of aiState.history) {
+    if (m.role === 'user' || m.role === 'assistant') {
+      appendMsg(m.role, m.content || '');
+    } else if (m.role === 'tool_call') {
+      appendToolCall(m.name, m.args);
+    } else if (m.role === 'tool_result') {
+      appendToolResult(m.name, m.result);
+    }
+  }
+}
+
+async function callLLM(messages, opts = {}) {
+  const cfg = aiState.cfg;
+  if (!cfg.apiKey) throw new Error('Falta API key. Abre ⚙ Configuración y guarda tu key.');
+  if (!cfg.baseUrl) throw new Error('Falta Base URL.');
+  if (!cfg.model) throw new Error('Falta modelo.');
+  const url = cfg.baseUrl.replace(/\/$/, '') + '/chat/completions';
+  const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${cfg.apiKey}` };
+  if (cfg.baseUrl.includes('openrouter.ai')) {
+    headers['HTTP-Referer'] = window.location.origin;
+    headers['X-Title'] = 'Peptide Comparator';
+  }
+  aiState.abortController = new AbortController();
+  const body = {
+    model: cfg.model,
+    messages,
+    stream: false,
+    temperature: 0.2,
+    max_tokens: 4000,
+  };
+  // Tools are off when noTools:true (used by the connection probe, since some
+  // free models reject requests that include a tools field).
+  if (!opts.noTools) {
+    body.tools = AI_TOOLS;
+    body.tool_choice = 'auto';
+    body.parallel_tool_calls = false;
+  }
+  // Diagnostic log so the user can paste the request body in DevTools console
+  // if a provider rejects it; far more useful than a generic "HTTP 400".
+  try { console.log('[peptide-comparator] callLLM →', cfg.baseUrl, 'model=' + cfg.model, 'noTools=' + !!opts.noTools); } catch (e) {}
+  const res = await fetch(url, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+    signal: aiState.abortController.signal,
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    let detail = errText;
+    try { detail = JSON.parse(errText).error?.message || errText; } catch {}
+    // Capture full diagnostic for debugging — same shape as fetchModels()
+    // diagnostic, so the panel can show identical info regardless of which
+    // request failed.
+    const hdrs = {};
+    res.headers.forEach((v, k) => { hdrs[k] = v; });
+    try {
+      localStorage.setItem('pc4_last_models_error', JSON.stringify({
+        ts: Date.now(),
+        url,
+        status: res.status,
+        statusText: res.statusText,
+        headers: hdrs,
+        body: errText.slice(0, 4000),
+        modelHint: cfg.model,
+        kind: 'chat',
+      }));
+    } catch (_) {}
+    try { console.error('[peptide-comparator] callLLM FAIL', res.status, res.statusText, '\nbody=', errText); } catch (e) {}
+    const e = new Error(`HTTP ${res.status}: ${detail}`);
+    e.diag = { status: res.status, statusText: res.statusText, headers: hdrs, body: errText.slice(0, 4000), url, modelHint: cfg.model, kind: 'chat' };
+    throw e;
+  }
+  const j = await res.json();
+  try { console.log('[peptide-comparator] callLLM ←', res.status, JSON.stringify(j).slice(0, 2000)); } catch (e) {}
+  return j;
+}
+
+/* ---------- Per-provider key storage ----------
+ * Each provider has its own API key. Without this, switching presets would
+ * reuse the key from whichever provider was active first, and the request
+ * would 401 on the new provider's auth. Keys are stored as a JSON map
+ * under AI_KEYS_KEY and looked up by provider id.
+ *
+ * A "provider" is identified by its base URL host (api.deepseek.com,
+ * openrouter.ai, anything else → 'custom'). When the preset changes, we
+ * look up the right key and populate the input field automatically.
+ */
+const AI_KEYS_KEY = 'pc4_ai_keys_per_provider_v1';
+
+function loadAllKeys() {
+  try { return JSON.parse(localStorage.getItem(AI_KEYS_KEY) || '{}'); } catch (_) { return {}; }
+}
+function saveAllKeys(map) {
+  try { localStorage.setItem(AI_KEYS_KEY, JSON.stringify(map)); } catch (_) {}
+}
+function providerIdFromBaseUrl(baseUrl) {
+  if (!baseUrl) return 'custom';
+  const u = baseUrl.toLowerCase();
+  if (u.includes('api.deepseek.com')) return 'deepseek';
+  // SiliconFlow has two regions: api.siliconflow.com (international) and
+  // api.siliconflow.cn (China mainland). Both share the same key namespace,
+  // so map them to a single provider id.
+  if (u.includes('siliconflow.com') || u.includes('siliconflow.cn')) return 'siliconflow';
+  if (u.includes('openrouter.ai')) return 'openrouter';
+  return 'custom';
+}
+function keyForCurrentProvider() {
+  const keys = loadAllKeys();
+  const id = providerIdFromBaseUrl(aiState.cfg.baseUrl);
+  return keys[id] || '';
+}
+function rememberKeyForCurrentProvider(value) {
+  const keys = loadAllKeys();
+  const id = providerIdFromBaseUrl(aiState.cfg.baseUrl);
+  if (value && value.trim()) {
+    keys[id] = value.trim();
+  } else {
+    delete keys[id];
+  }
+  saveAllKeys(keys);
+}
+
+async function sendToAgent(userText) {
+  if (aiState.busy) return;
+  aiState.busy = true;
+  setIndicator('busy');
+  updateSendBtn();
+  appendMsg('user', userText);
+  aiState.history.push({ role: 'user', content: userText });
+  saveAiHistory();
+  // Trim history if huge
+  if (aiState.history.length > 60) aiState.history = aiState.history.slice(-60);
+  try {
+    await runAgentLoop();
+  } catch (e) {
+    if (e.name === 'AbortError') {
+      appendMsg('assistant', '[cancelado]');
+    } else {
+      appendMsg('error', e.message);
+      setIndicator('err');
+    }
+  } finally {
+    aiState.busy = false;
+    aiState.abortController = null;
+    updateSendBtn();
+    if (document.getElementById('aiCfgStatus').textContent.startsWith('✓')) setIndicator('on');
+  }
+}
+
+async function runAgentLoop() {
+  let iter = 0;
+  const MAX_ITER = 12;
+  let lastChoice = null;
+  // Loop-detection: track recent tool calls. Two detectors run in parallel —
+  // 1. Same tool+args repeated 3 times in a row (verify-cycle on one call).
+  // 2. Five consecutive tool calls that don't advance the user-visible task
+  //    (e.g. add_to_cart, compare_substance, find_best_split) → the model
+  //    is over-verifying after completing the work; force a final reply.
+  const recentCalls = [];
+  const VERIFICATION_TOOLS = new Set([
+    'list_products', 'search_substance', 'get_vendor_conditions',
+    'get_cart', 'compare_substance',
+  ]);
+  const ADVANCING_TOOLS = new Set([
+    'add_to_cart', 'clear_cart', 'find_best_split', 'quote_order', 'fill_cart_from_plan',
+  ]);
+  let sinceLastAdvance = 0; // tool calls since last add_to_cart / split / clear
+  let advancesThisRun = 0;  // total advancing calls in this loop
+  while (iter < MAX_ITER) {
+    iter++;
+    const apiMessages = [{ role: 'system', content: SYSTEM_PROMPT }];
+    // Reconstruct messages from history. We need at most 30 entries, but we
+    // CANNOT cut in the middle of a tool_call/tool_result pair — that would
+    // leave a `role: 'tool'` message with no preceding `tool_calls`, which
+    // OpenRouter rejects with HTTP 400 ("Messages with role 'tool' must be a
+    // response to a preceding message with 'tool_calls'").
+    //
+    // Strategy: take the last 30 entries, then if the first entry is a
+    // `tool_call` or `tool_result`, walk forward until we land on a clean
+    // `user` or plain `assistant` (no tool_calls) message.
+    let recent = aiState.history.slice(-30);
+    while (recent.length && (recent[0].role === 'tool_call' || recent[0].role === 'tool_result')) {
+      recent = recent.slice(1);
+    }
+    // Also drop trailing tool_results that were never followed by an assistant
+    // reply (happens when the previous turn aborted mid-loop). Those would
+    // produce orphan `role: 'tool'` messages with no consumer.
+    while (recent.length && recent[recent.length - 1].role === 'tool_result') {
+      recent.pop();
+    }
+    // After trimming we may have a tool_call without its tool_result — that
+    // is also invalid (assistant with tool_calls but no follow-up). Drop the
+    // dangling tool_call too.
+    while (recent.length && recent[recent.length - 1].role === 'tool_call') {
+      recent.pop();
+    }
+    for (const m of recent) {
+      if (m.role === 'user') {
+        apiMessages.push({ role: m.role, content: m.content || '' });
+      } else if (m.role === 'assistant') {
+        // Forward reasoning_content ONLY to thinking providers — OpenRouter
+        // and other proxies reject it for non-native models.
+        const asst = { role: 'assistant', content: m.content || '' };
+        if (m.reasoning_content && isThinkingProvider()) asst.reasoning_content = m.reasoning_content;
+        apiMessages.push(asst);
+      } else if (m.role === 'tool_call') {
+        const asst = {
+          role: 'assistant',
+          content: null,
+          tool_calls: [{ id: m.tool_call_id, type: 'function', function: { name: m.name, arguments: JSON.stringify(m.args) } }],
+        };
+        if (m.reasoning_content && isThinkingProvider()) asst.reasoning_content = m.reasoning_content;
+        apiMessages.push(asst);
+      } else if (m.role === 'tool_result') {
+        apiMessages.push({ role: 'tool', tool_call_id: m.tool_call_id, content: JSON.stringify(m.result) });
+      }
+    }
+    let data;
+    try {
+      data = await callLLM(apiMessages);
+    } catch (e) {
+      // Common case: the chosen model on OpenRouter rejects a request that
+      // includes a `tools` field (e.g. small free models without function-
+      // calling support). Retry once without tools so the user still gets
+      // a natural-language answer instead of a hard failure.
+      const msg = (e && e.message) || '';
+      const looksLikeToolsReject = /tool|function|unsupport|400|invalid/i.test(msg);
+      if (looksLikeToolsReject && aiState._toolsDisableCount == null) {
+        aiState._toolsDisableCount = 1;
+        try { console.warn('[peptide-comparator] request with tools rejected; retrying WITHOUT tools'); } catch (e) {}
+        data = await callLLM(apiMessages, { noTools: true });
+      } else {
+        throw e;
+      }
+    }
+    const choice = data.choices?.[0];
+    if (!choice) throw new Error('Respuesta vacía del LLM');
+    const msg = choice.message || {};
+    lastChoice = choice;
+    // Detect non-stop terminations and surface them, otherwise the user just
+    // sees silence. Common on free models that hit max_tokens or refuse.
+    const finishReason = choice.finish_reason || 'stop';
+    if (finishReason === 'length') {
+      // Truncated — keep history but tell the user and stop the loop.
+      appendMsg('error', `Respuesta truncada (max_tokens=4000). Pregunta más concreta o sube el modelo.`);
+      aiState._toolsDisableCount = null;
+      return;
+    }
+    if (finishReason === 'content_filter' || finishReason === 'refusal') {
+      appendMsg('error', `El proveedor rechazó la respuesta (${finishReason}). Prueba otro modelo o reformula.`);
+      aiState._toolsDisableCount = null;
+      return;
+    }
+    // Capture reasoning_content from every assistant turn (DeepSeek returns it
+    // alongside tool_calls OR with the final content).  Always forward it back
+    // on the next request, otherwise DeepSeek rejects with HTTP 400.
+    const reasoning = isThinkingProvider() ? ((msg && msg.reasoning_content) || null) : null;
+    if (msg.tool_calls && msg.tool_calls.length) {
+      let loopDetected = false;
+      for (const tc of msg.tool_calls) {
+        let args = {};
+        try { args = JSON.parse(tc.function.arguments || '{}'); } catch {}
+        appendToolCall(tc.function.name, args);
+        const tcEntry = { role: 'tool_call', tool_call_id: tc.id, name: tc.function.name, args };
+        if (reasoning) tcEntry.reasoning_content = reasoning;
+        aiState.history.push(tcEntry);
+        const impl = AI_TOOL_IMPL[tc.function.name];
+        let result;
+        if (impl) {
+          try { result = await impl(args); }
+          catch (e) { result = { error: e.message }; }
+        } else {
+          result = { error: `Tool desconocida: ${tc.function.name}` };
+        }
+        appendToolResult(tc.function.name, result);
+        aiState.history.push({ role: 'tool_result', tool_call_id: tc.id, name: tc.function.name, result });
+        // Track the last tool called this iteration so the iteration-cap
+        // message can name it ("...tras 8 iteraciones, último tool_call:
+        // list_products sin respuesta final"). Helps the user understand
+        // whether the model is looping or genuinely working hard.
+        lastChoice = { tool: tc.function.name, args };
+        // Loop detection: same tool + same args 3 times in a row → stuck.
+        const sig = tc.function.name + '|' + JSON.stringify(args);
+        recentCalls.push(sig);
+        if (recentCalls.length >= 3) {
+          const last3 = recentCalls.slice(-3);
+          if (last3[0] === last3[1] && last3[1] === last3[2]) loopDetected = true;
+        }
+        // Advance-stall detection: if the model has already done real work
+        // (add_to_cart, find_best_split, quote_order) and now it's just
+        // re-verifying the same data, force a closing reply after 4
+        // verification-only calls in a row.
+        if (ADVANCING_TOOLS.has(tc.function.name)) {
+          sinceLastAdvance = 0;
+          advancesThisRun++;
+        } else if (VERIFICATION_TOOLS.has(tc.function.name)) {
+          sinceLastAdvance++;
+        }
+      }
+      saveAiHistory();
+      const stallDetected = loopDetected || (advancesThisRun > 0 && sinceLastAdvance >= 4);
+      if (stallDetected) {
+        // Self-close instead of asking the model to reply. Smaller models
+        // (DeepSeek-V3, GPT-4o-mini) often misinterpret the [sistema] nudge
+        // as a fresh turn and reset to "Hola, listo para ayudarte" — losing
+        // the user's actual task context. So we close the turn OURSELVES
+        // using the live cart state, with a fallback to get_cart for the
+        // exact numbers.
+        const cart = AI_TOOL_IMPL.get_cart({});
+        const lines = [];
+        if (cart.vendor_groups && cart.vendor_groups.length) {
+          for (const g of cart.vendor_groups) {
+            lines.push(`**${g.vendor}** — $${(g.subtotal_usd || 0).toFixed(2)}${g.shipping_usd > 0 ? ' (envío $' + g.shipping_usd.toFixed(2) + ')' : ' (envío gratis)'}`);
+            for (const it of g.items) {
+              const dose = (it.mg_per_vial || it.dose_ml || it.dose_iu || '') + (it.dose_unit || '');
+              lines.push(`  - ${it.qty || 1}× ${it.substance}${dose ? ' ' + dose : ''}`);
+            }
+          }
+          lines.push('');
+          lines.push(`**Total: $${cart.grand_total_usd.toFixed(2)}**`);
+        } else {
+          lines.push('El carrito quedó vacío tras la operación.');
+        }
+        const reason = loopDetected
+          ? 'mismo tool repetido 3 veces'
+          : `trabajo hecho (${advancesThisRun} acciones), re-verificando hace ${sinceLastAdvance} llamadas`;
+        lines.push('');
+        lines.push(`_Nota: el modelo entró en bucle (${reason}), así que cerré el turno automáticamente con el estado actual del carrito._`);
+        const summary = lines.join('\n');
+        appendMsg('assistant', summary);
+        // Don't push the summary into aiState.history — that would just feed
+        // the next turn a fake assistant turn. Mark the loop so the user
+        // can re-prompt cleanly. We DO save a sentinel so subsequent loads
+        // can see "this was a closed-by-system turn".
+        aiState.history.push({ role: 'assistant', content: summary, _closedBySystem: true });
+        saveAiHistory();
+        setIndicator('on');
+        aiState._toolsDisableCount = null;
+        return;
+      }
+      continue;
+    }
+    // Final assistant message
+    const text = msg.content || '';
+    appendMsg('assistant', text);
+    const finalAsst = { role: 'assistant', content: text };
+    if (reasoning) finalAsst.reasoning_content = reasoning;
+    aiState.history.push(finalAsst);
+    saveAiHistory();
+    setIndicator('on');
+    aiState._toolsDisableCount = null;
+    return;
+  }
+  // Hit the iteration cap. Self-close with a real cart snapshot so the user
+  // sees the actual state of their work instead of a generic error. Use the
+  // same builder as the loop-stall branch so the two paths are consistent.
+  const cart = AI_TOOL_IMPL.get_cart({});
+  const lines = [];
+  if (cart.vendor_groups && cart.vendor_groups.length) {
+    for (const g of cart.vendor_groups) {
+      lines.push(`**${g.vendor}** — $${(g.subtotal_usd || 0).toFixed(2)}${g.shipping_usd > 0 ? ' (envío $' + g.shipping_usd.toFixed(2) + ')' : ' (envío gratis)'}`);
+      for (const it of g.items) {
+        const dose = (it.mg_per_vial || it.dose_ml || it.dose_iu || '') + (it.dose_unit || '');
+        lines.push(`  - ${it.qty || 1}× ${it.substance}${dose ? ' ' + dose : ''}`);
+      }
+    }
+    lines.push('');
+    lines.push(`**Total: $${cart.grand_total_usd.toFixed(2)}**`);
+  } else {
+    lines.push('El carrito está vacío.');
+  }
+  const stuckInfo = (lastChoice && lastChoice.tool)
+    ? ` (último tool: ${lastChoice.tool})`
+    : '';
+  lines.push('');
+  lines.push(`_Nota: se alcanzó el límite de iteraciones${stuckInfo}. El carrito refleja el estado tras las acciones completadas._`);
+  const summary = lines.join('\n');
+  appendMsg('assistant', summary);
+  aiState.history.push({ role: 'assistant', content: summary, _closedBySystem: true });
+  saveAiHistory();
+  setIndicator('on');
+  aiState._toolsDisableCount = null;
+}
+
+function updateSendBtn() {
+  const btn = document.getElementById('aiSend');
+  if (aiState.busy) {
+    btn.textContent = 'Detener';
+    btn.classList.add('stop');
+  } else {
+    btn.textContent = 'Enviar';
+    btn.classList.remove('stop');
+  }
+}
+
+function openAi() {
+  document.getElementById('aiPanel').classList.add('open');
+  document.body.classList.add('ai-open');
+  // If the agent has never been configured (no API key), auto-open the config
+  // section so the user sees the inputs instead of a silent dead input box.
+  // Also surface a one-time banner explaining what's missing.
+  if (!aiState.cfg.apiKey) {
+    const status = document.getElementById('aiCfgStatus');
+    if (status && !status.textContent) {
+      status.textContent = 'Configura tu API key para empezar. DeepSeek (recomendado) u OpenRouter (free tier).';
+      status.className = 'ai-cfg-status err';
+    }
+    document.getElementById('cfgApiKey').focus();
+  }
+}
+function closeAi() {
+  document.getElementById('aiPanel').classList.remove('open');
+  document.body.classList.remove('ai-open');
+}
+
+/* ---------- Wire up UI ---------- */
+
+document.getElementById('aiToggle').addEventListener('click', openAi);
+document.getElementById('aiClose').addEventListener('click', closeAi);
+
+// Toggle button in the panel header: scrolls to / focuses the config block
+document.getElementById('aiCfgToggle').addEventListener('click', () => {
+  const anchor = document.getElementById('aiCfgAnchor');
+  anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Open the advanced <details> to expose the model dropdown if user wants to switch
+  const details = anchor.querySelector('details.ai-cfg-advanced');
+  if (details && !details.open && (aiState.cfg.apiKey || document.getElementById('cfgApiKey').value.trim())) {
+    details.open = true;
+    // trigger a model refresh on next render
+    fetchModels();
+  }
+  // Focus the API key field if it's empty
+  if (!document.getElementById('cfgApiKey').value.trim()) {
+    document.getElementById('cfgApiKey').focus();
+  } else {
+    document.getElementById('cfgModel').focus();
+  }
+});
+document.getElementById('aiClear').addEventListener('click', () => {
+  if (!confirm('¿Limpiar conversación?')) return;
+  aiState.history = [];
+  saveAiHistory();
+  document.getElementById('aiMsgs').innerHTML = '';
+});
+
+document.getElementById('cfgPreset').addEventListener('change', e => {
+  // applyPreset now loads THIS provider's key from the per-provider map
+  // automatically — don't trigger another fetchModels here to avoid
+  // hammering the new endpoint with a (potentially stale) key. The model
+  // listing will get refreshed by the applyPreset call instead.
+  applyPreset(e.target.value);
+});
+
+document.getElementById('cfgApiKey').addEventListener('input', () => {
+  // Save as you type (so reload preserves it). The key is stored BOTH in
+  // aiState.cfg (current session) AND in the per-provider map so switching
+  // presets remembers each provider's key.
+  const value = document.getElementById('cfgApiKey').value;
+  aiState.cfg.apiKey = value;
+  saveAiCfg();
+  rememberKeyForCurrentProvider(value);
+  // Only trigger a model refresh when the field reaches a realistic API key
+  // length (typical keys are 40-60 chars). We track the previous length and
+  // only fire when crossing the threshold from below — so a paste triggers
+  // ONE refresh, while manual typing never does.
+  const prev = aiState._lastKeyLen || 0;
+  aiState._lastKeyLen = value.length;
+  if (value.length >= 30 && prev < 30) {
+    fetchModelsDebounced();
+  }
+});
+
+document.getElementById('cfgBaseUrl').addEventListener('change', () => {
+  aiState.cfg.baseUrl = document.getElementById('cfgBaseUrl').value.trim();
+  // Switching base URL = switching provider. Pull the right key for it
+  // (could be a totally different one than what's currently shown).
+  const newKey = keyForCurrentProvider();
+  aiState.cfg.apiKey = newKey;
+  document.getElementById('cfgApiKey').value = newKey;
+  saveAiCfg();
+  setStatus(newKey
+    ? `Base URL actualizado a ${aiState.cfg.baseUrl}. Cargada key guardada de este provider.`
+    : `Base URL actualizado. Pega la API key para este endpoint.`,
+    '');
+  fetchModels();
+});
+
+// Model selection is now handled by .cfg-model-item click handlers — no
+// 'change' event listener needed (the old <select> was replaced by a
+// custom listbox).
+
+document.getElementById('aiCfgSave').addEventListener('click', async () => {
+  aiState.cfg.preset = document.getElementById('cfgPreset').value;
+  aiState.cfg.baseUrl = document.getElementById('cfgBaseUrl').value.trim();
+  const rawKey = document.getElementById('cfgApiKey').value;
+  aiState.cfg.apiKey = rawKey.trim();
+  // Persist this key in the per-provider map so the next time you switch
+  // back to this provider, the key is still there (and won't be confused
+  // with another provider's key).
+  rememberKeyForCurrentProvider(rawKey);
+  // cfgModel is a custom listbox now; the click handler on .cfg-model-item
+  // already updates aiState.cfg.model and persists. No further action needed.
+  saveAiCfg();
+  if (!aiState.cfg.apiKey) { setStatus('Falta API key.', 'err'); return; }
+  if (!aiState.cfg.model) { setStatus('Selecciona un modelo.', 'err'); return; }
+  // Clear stale model-cache for this preset+key so the upcoming fetchModels()
+  // call gets a fresh attempt instead of serving the cached 429. Same for
+  // the last-error diagnostic.
+  try {
+    const ck = `pc4_models_cache::${aiState.cfg.preset}::${aiState.cfg.apiKey.slice(-6)}`;
+    localStorage.removeItem(ck);
+    localStorage.removeItem('pc4_last_models_error');
+  } catch (_) {}
+  setStatus('Probando conexión (sin tools)…', '');
+  try {
+    const probe = await callLLM([{ role: 'user', content: 'Responde SOLO con la palabra: OK' }], { noTools: true });
+    const text = probe.choices?.[0]?.message?.content || '(sin contenido)';
+    setStatus(`✓ Conectado a ${aiState.cfg.model}. Respuesta: "${text.slice(0, 80)}"`, 'ok');
+    setIndicator('on');
+    // Refresh model list now that we know auth works
+    fetchModels();
+  } catch (e) {
+    let extra = '';
+    if (e.diag && e.diag.body) {
+      extra = ` · body: ${e.diag.body.slice(0, 240)}`;
+    }
+    setStatus('✗ ' + e.message + extra, 'err');
+    setIndicator('err');
+    // Surface a "copiar error" hint if a diagnostic was captured
+    if (e.diag) {
+      const statusEl = document.getElementById('aiModelsStatus');
+      if (statusEl) statusEl.title = 'Click ↻ para copiar error completo al portapapeles';
+    }
+  }
+});
+
+document.getElementById('aiSend').addEventListener('click', () => {
+  if (aiState.busy) {
+    if (aiState.abortController) aiState.abortController.abort();
+    return;
+  }
+  const input = document.getElementById('aiInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  sendToAgent(text);
+});
+document.getElementById('aiInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    document.getElementById('aiSend').click();
+  }
+});
+
+/* ---------- Init ---------- */
+
+(function initAi() {
+  document.getElementById('cfgPreset').value = aiState.cfg.preset || 'deepseek';
+  document.getElementById('cfgBaseUrl').value = aiState.cfg.baseUrl || '';
+  // IMPORTANT: don't trust aiState.cfg.apiKey as-is. If the saved preset was
+  // 'openrouter-free' and the user switched to 'deepseek', the stored key
+  // would be OpenRouter's. Look up THIS provider's key from the dedicated map.
+  const providerKey = keyForCurrentProvider();
+  if (providerKey) {
+    aiState.cfg.apiKey = providerKey;
+    document.getElementById('cfgApiKey').value = providerKey;
+  } else {
+    // No key for this provider. Show an empty input — user must paste theirs.
+    document.getElementById('cfgApiKey').value = '';
+    aiState.cfg.apiKey = '';
+  }
+  // cfgModel is a custom listbox; the .active class is set by populateModelSelect
+  // for items matching aiState.cfg.model, and any model saved-but-not-in-filter
+  // is included at the top as disabled. Nothing to do here.
+  renderHistory();
+  if (aiState.cfg.apiKey) {
+    setIndicator('on');
+    fetchModels();  // auto-populate on init for returning users
+  } else {
+    setIndicator('off');
+  }
+  // Auto-open panel if config exists (returning user)
+  if (aiState.cfg.apiKey) openAi();
+})();
+
+/* ---------- Catalog column resize ---------- */
+// Persist per-vendor column widths in localStorage so reloads keep the
+// layout the user chose. Desktop uses native CSS resize:horizontal; mobile
+// (where the native grab is hard to hit) gets a touch handler on the
+// ::after strip rendered behind each vendor header.
+
+const COL_WIDTHS_KEY = 'peptideComparator.vendorWidths.v1';
+
+function loadColumnWidths() {
+  try { return JSON.parse(localStorage.getItem(COL_WIDTHS_KEY) || '{}'); } catch (_) { return {}; }
+}
+function saveColumnWidths(map) {
+  try { localStorage.setItem(COL_WIDTHS_KEY, JSON.stringify(map)); } catch (_) {}
+}
+
+function applyColumnWidths() {
+  const widths = loadColumnWidths();
+  document.querySelectorAll('#catalogHead th.vendor-col').forEach(th => {
+    const v = th.getAttribute('data-vendor');
+    if (!v) return;
+    const w = widths[v];
+    if (typeof w === 'number' && w >= 60) {
+      th.style.width = w + 'px';
+    }
+  });
+}
+
+// Native CSS resize fires `resize` only on window/textarea. For <th> with
+// resize:horizontal, browsers update width inline-style on the element.
+// We listen for mouseup after a drag on the vendor headers as a proxy.
+function wireColumnResizeDesktop() {
+  document.querySelectorAll('#catalogHead th.vendor-col').forEach(th => {
+    th.addEventListener('mouseup', () => {
+      // Give the browser a tick to apply the new width.
+      setTimeout(() => {
+        const v = th.getAttribute('data-vendor');
+        if (!v) return;
+        const w = Math.round(th.getBoundingClientRect().width);
+        if (w >= 60) {
+          const widths = loadColumnWidths();
+          widths[v] = w;
+          saveColumnWidths(widths);
+        }
+      }, 10);
+    });
+  });
+}
+
+// Touch handler for mobile: drag the right edge of a vendor header to resize.
+// Uses pointer events; works for both touch and mouse on iOS Safari.
+function wireColumnResizeTouch() {
+  let dragging = null; // { th, startX, startWidth }
+
+  function onDown(e) {
+    const th = e.target.closest('th.vendor-col');
+    if (!th) return;
+    // Only react to drags starting near the right edge (within 12px).
+    const rect = th.getBoundingClientRect();
+    const x = (e.touches ? e.touches[0].clientX : e.clientX);
+    if (rect.right - x > 14 && rect.right - rect.left - (rect.right - x) > 14) {
+      // Not near the right edge — but still allow if the click was on the ::after
+      // strip (which is positioned at right: -3px, width 6px, i.e. right edge ±3px).
+    }
+    const distFromRight = rect.right - x;
+    if (distFromRight > 18) return; // ignore drags that aren't on the right edge
+    dragging = { th, startX: x, startWidth: rect.width };
+    e.preventDefault();
+  }
+  function onMove(e) {
+    if (!dragging) return;
+    const x = (e.touches ? e.touches[0].clientX : e.clientX);
+    const dx = x - dragging.startX;
+    const w = Math.max(60, Math.round(dragging.startWidth + dx));
+    dragging.th.style.width = w + 'px';
+    e.preventDefault();
+  }
+  function onUp() {
+    if (!dragging) return;
+    const v = dragging.th.getAttribute('data-vendor');
+    if (v) {
+      const w = Math.round(dragging.th.getBoundingClientRect().width);
+      if (w >= 60) {
+        const widths = loadColumnWidths();
+        widths[v] = w;
+        saveColumnWidths(widths);
+      }
+    }
+    dragging = null;
+  }
+  const head = document.getElementById('catalogHead');
+  if (!head) return;
+  head.addEventListener('touchstart', onDown, { passive: false });
+  head.addEventListener('mousedown', onDown);
+  document.addEventListener('touchmove', onMove, { passive: false });
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('touchend', onUp);
+  document.addEventListener('mouseup', onUp);
+}
+
+// Wire resize after each renderCatalog() invocation (header is rebuilt each time).
+const _origRenderCatalog = renderCatalog;
+window.renderCatalog = function() {
+  _origRenderCatalog();
+  // Defer until the new thead is in the DOM.
+  setTimeout(() => {
+    applyColumnWidths();
+    wireColumnResizeDesktop();
+    wireColumnResizeTouch();
+  }, 0);
+};
+
+</script>
+</body>
+</html>

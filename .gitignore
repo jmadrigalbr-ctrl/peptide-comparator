@@ -1,0 +1,23 @@
+# _archive contiene versiones viejas del index.html (no las necesitamos en git, ya están en el historial de git cuando las commitamos)
+_archive/
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local env (nunca commitear)
+.env
+.env.local
+
+# Node
+node_modules/
